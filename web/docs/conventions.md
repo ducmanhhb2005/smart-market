@@ -1,0 +1,144 @@
+# Web conventions
+
+Rules for all code in `web/`. Every merge request diff is reviewed against this file.
+
+- Each rule has an ID (e.g. `HTTP-2`) so review comments can cite it.
+- **MUST** rules block a merge. **SHOULD** rules are expected; deviations need a reason in the MR description or a code comment.
+- When a convention changes, update this file in the same MR.
+
+---
+
+## 1. General (GEN)
+
+| ID | Level | Rule |
+|---|---|---|
+| GEN-1 | MUST | Changes stay inside `web/`. Backend (`api/`) or mobile (`mobile/`) changes go in their own MR. |
+| GEN-2 | MUST | `npm run lint` and `npm run build` pass. |
+| GEN-3 | MUST | Next.js APIs follow the docs for the installed version (`.next-docs/`, `node_modules/next/dist/docs/`), not older versions. No deprecated APIs. |
+| GEN-4 | MUST | No secrets, tokens or credentials in code. Config comes from environment variables. |
+| GEN-5 | MUST | No commented-out code, `console.log`, or leftover debug code. |
+| GEN-6 | SHOULD | Comments explain *why*, not *what*. Non-obvious decisions get a short comment. |
+
+## 2. TypeScript (TS)
+
+| ID | Level | Rule |
+|---|---|---|
+| TS-1 | MUST | No `any`. Use `unknown` and narrow, or a proper type. |
+| TS-2 | MUST | No `@ts-ignore` / `@ts-expect-error` / `eslint-disable` without a comment explaining why. |
+| TS-3 | SHOULD | Use `type` for object shapes and unions; use `interface` only when declaration merging is needed. |
+| TS-4 | SHOULD | Avoid non-null assertions (`!`) and type casts (`as`) except at well-known boundaries (e.g. JSON responses in `HttpClient`). |
+| TS-5 | MUST | Import from `src/` with the `@/` alias (`@/lib/http`), not long relative paths (`../../lib/http`). Relative imports are only for files in the same folder. |
+
+## 3. Files and structure (FS)
+
+| ID | Level | Rule |
+|---|---|---|
+| FS-1 | MUST | File and folder names are kebab-case (`http-client.ts`, `product-card.tsx`). |
+| FS-2 | MUST | Code goes in the right place: |
+
+```
+src/
+  app/                  # routes, layouts, providers (Next.js App Router only)
+  components/ui/        # shadcn/ui primitives (generated, see UI-1)
+  components/           # shared app components used by more than one feature
+  features/<resource>/  # feature code: dto.ts, <resource>-api.ts, queries.ts, mutations.ts, components/
+  lib/                  # core services reused everywhere (http, query-client, utils)
+```
+
+| ID | Level | Rule |
+|---|---|---|
+| FS-3 | MUST | Feature code doesn't import from another feature's folder. Shared code moves to `components/` or `lib/`. |
+| FS-4 | SHOULD | A folder with a public API exposes it via `index.ts` (e.g. `@/lib/http`); import from the folder, not its internal files. |
+| FS-5 | SHOULD | One main export per file (one class, one component, one hook). |
+
+## 4. Next.js and React (NX)
+
+| ID | Level | Rule |
+|---|---|---|
+| NX-1 | MUST | Components are Server Components by default. Add `"use client"` only when a component needs state, effects, event handlers or browser APIs, and keep it as low in the tree as possible. |
+| NX-2 | MUST | Global providers go in `src/app/providers.tsx`, not in individual layouts or pages. |
+| NX-3 | MUST | Browser-exposed env vars use the `NEXT_PUBLIC_` prefix and contain nothing secret. Server-only values never get that prefix. |
+| NX-4 | MUST | Use `next/image` for images, `next/link` for internal links and `next/font` for fonts. |
+| NX-5 | SHOULD | Components are function declarations with typed props (`function ProductCard({ product }: ProductCardProps)`). |
+
+## 5. UI and styling (UI)
+
+| ID | Level | Rule |
+|---|---|---|
+| UI-1 | MUST | Build UI from shadcn/ui primitives. Add new ones with `npx shadcn@latest add <name>` (run from `web/`); don't write a custom version of a primitive shadcn provides. |
+| UI-2 | SHOULD | Don't hand-edit generated files in `src/components/ui/`. To change behavior, wrap them in a component outside `ui/`. If an edit is unavoidable, say so in the MR. |
+| UI-3 | MUST | Style with Tailwind CSS utilities. No CSS modules, inline `style` for static styling, or new global CSS outside `globals.css`. |
+| UI-4 | MUST | Use theme tokens (`bg-background`, `text-muted-foreground`, `border-border`, …). No hardcoded colors (`#fff`, `bg-[#123456]`, `text-gray-500`). New tokens go in `globals.css` for both light and dark. |
+| UI-5 | MUST | Merge or conditionally apply class names with `cn()` from `@/lib/utils`, not string concatenation or template literals. |
+| UI-6 | MUST | Use `lucide-react` for icons. |
+| UI-7 | SHOULD | Interactive elements are accessible: real `<button>`/`<a>` elements, labels on inputs, `alt` on images, and an `aria-label` on icon-only buttons. |
+
+## 6. Data fetching (DATA)
+
+| ID | Level | Rule |
+|---|---|---|
+| DATA-1 | MUST | Server state on the client uses TanStack Query. No `useEffect` + `useState` for fetching. |
+| DATA-2 | MUST | Get the query client with `getQueryClient()` from `@/lib/query-client`. Never call `new QueryClient()` elsewhere. |
+| DATA-3 | MUST | Each resource defines its queries as a `queryOptions()` factory in `src/features/<resource>/queries.ts`. Don't write `queryKey`/`queryFn` inline inside components. |
+| DATA-4 | MUST | Query keys are arrays starting with the resource name and built from the factory's `all()` key (`[...productQueries.all(), "list", page]`). Every variable the `queryFn` uses is in the key. |
+| DATA-5 | MUST | Mutations live as hooks in `src/features/<resource>/mutations.ts` and invalidate the affected queries on success (`queryClient.invalidateQueries({ queryKey: productQueries.all() })`). |
+| DATA-6 | SHOULD | API class read methods take an optional `signal?: AbortSignal` and pass it to `HttpClient`; queries forward theirs (`queryFn: ({ signal }) => productApi.getById(id, signal)`) so cancelled queries cancel the request. |
+| DATA-7 | SHOULD | Prefetching in a Server Component: `getQueryClient().prefetchQuery(...)` + `<HydrationBoundary state={dehydrate(queryClient)}>`, reusing the same `queryOptions()` factory. |
+
+## 7. HTTP (HTTP)
+
+| ID | Level | Rule |
+|---|---|---|
+| HTTP-1 | MUST | Only API classes (HTTP-2) and `src/lib/http/` call `HttpClient`. Components, hooks, queries and mutations go through an API class. No raw `fetch`, axios, or other HTTP libraries. |
+| HTTP-2 | MUST | Each resource has one API class grouping all its endpoints: `ProductApi` in `src/features/products/product-api.ts`. It receives an `HttpClient` through its constructor, and the file exports a shared instance (`export const productApi = new ProductApi(httpClient)`). Other code uses the instance, never `new ProductApi()`. See the example below. |
+| HTTP-3 | MUST | Each API method takes the request DTO as a typed parameter and declares the response DTO as its return type (`create(dto: CreateProductRequest): Promise<ProductResponse>`). TypeScript infers the types on the `HttpClient` call, so no `<…>` at the call site. Use `Promise<void>` for responses with no body. |
+| HTTP-4 | MUST | Pass query strings as `params`, not by building URLs by hand (`get("/products", { params: { page } })`, not `` get(`/products?page=${page}`) ``). |
+| HTTP-5 | MUST | Handle errors as `HttpError` (`status`, `message`, `body`, `isClientError`, `isServerError`). Don't parse error responses yourself. |
+| HTTP-6 | MUST | Cross-cutting HTTP behavior (headers, auth, error mapping) goes in `HttpClient` or its config in `src/lib/http/`, not in individual callers. |
+| HTTP-7 | SHOULD | Another backend gets its own `HttpClient` instance in `src/lib/http/index.ts`, not a second client implementation. API classes for that backend receive that instance. |
+| HTTP-8 | MUST | DTOs are `type`s in `src/features/<resource>/dto.ts`, named `<Action><Resource>Request` for request bodies (`CreateProductRequest`, `UpdateProductRequest`) and `<Resource>Response` for responses (`ProductResponse`). Lists use the array type (`ProductResponse[]`) unless the API wraps them. |
+| HTTP-9 | SHOULD | API method names describe the action, not the HTTP verb: `list`, `getById`, `create`, `update`, `remove`. Other endpoints get a verb-first name (`publish`, `uploadImage`). |
+| HTTP-10 | MUST | API classes are singletons through their exported module instance (`productApi`), not the classic pattern (no private constructor or `getInstance()`, so tests can still pass a fake `HttpClient`). Because one instance is shared by every request on the server, API classes are stateless: the only field is the injected `HttpClient`. No caches, tokens, user data or other mutable fields; per-request data (e.g. auth headers) is passed in as an argument or handled in `HttpClient` (HTTP-6). |
+
+Example API class:
+
+```ts
+// src/features/products/product-api.ts
+import { HttpClient, httpClient } from "@/lib/http";
+import type { CreateProductRequest, ListProductsParams, ProductResponse, UpdateProductRequest } from "./dto";
+
+export class ProductApi {
+  constructor(private readonly http: HttpClient) {}
+
+  list(params?: ListProductsParams, signal?: AbortSignal): Promise<ProductResponse[]> {
+    return this.http.get("/products", { params, signal });
+  }
+
+  getById(id: string, signal?: AbortSignal): Promise<ProductResponse> {
+    return this.http.get(`/products/${id}`, { signal });
+  }
+
+  create(dto: CreateProductRequest): Promise<ProductResponse> {
+    return this.http.post("/products", dto);
+  }
+
+  update(id: string, dto: UpdateProductRequest): Promise<ProductResponse> {
+    return this.http.patch(`/products/${id}`, dto);
+  }
+
+  remove(id: string): Promise<void> {
+    return this.http.delete(`/products/${id}`);
+  }
+}
+
+export const productApi = new ProductApi(httpClient);
+```
+
+## 8. Git and merge requests (GIT)
+
+| ID | Level | Rule |
+|---|---|---|
+| GIT-1 | MUST | Commit messages follow Conventional Commits with the `web` scope: `feat(web): …`, `fix(web): …`, `chore(web): …`, `refactor(web): …`, `docs(web): …`. |
+| GIT-2 | SHOULD | One concern per commit. Setup, refactors and features go in separate commits, so the MR can be reviewed commit by commit. |
+| GIT-3 | MUST | Lockfile changes only come with matching `package.json` changes. |
+| GIT-4 | SHOULD | New dependencies are justified in the MR description. Prefer what's already installed. |
