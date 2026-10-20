@@ -81,7 +81,7 @@ src/
 | DATA-2 | MUST | Get the query client with `getQueryClient()` from `@/lib/query-client`. Never call `new QueryClient()` elsewhere. |
 | DATA-3 | MUST | Each resource defines its queries as a `queryOptions()` factory in `src/features/<resource>/queries.ts`. Don't write `queryKey`/`queryFn` inline inside components. |
 | DATA-4 | MUST | Query keys are arrays starting with the resource name and built from the factory's `all()` key (`[...productQueries.all(), "list", page]`). Every variable the `queryFn` uses is in the key. |
-| DATA-5 | MUST | Mutations live as hooks in `src/features/<resource>/mutations.ts` and invalidate the affected queries on success (`queryClient.invalidateQueries({ queryKey: productQueries.all() })`). |
+| DATA-5 | MUST | Mutations are hooks in `src/features/<resource>/mutations.ts` that call an API class method and declare what to refresh with `meta: { invalidates: [productQueries.all()] }`. The global `MutationCache` in `@/lib/query-client` does the invalidation. Don't write `onSuccess` + `invalidateQueries` by hand, unless the mutation needs something `invalidates` can't express (e.g. `setQueryData` for optimistic updates). |
 | DATA-6 | SHOULD | API class read methods take an optional `signal?: AbortSignal` and pass it to `HttpClient`; queries forward theirs (`queryFn: ({ signal }) => productApi.getById(id, signal)`) so cancelled queries cancel the request. |
 | DATA-7 | SHOULD | Prefetching in a Server Component: `getQueryClient().prefetchQuery(...)` + `<HydrationBoundary state={dehydrate(queryClient)}>`, reusing the same `queryOptions()` factory. |
 

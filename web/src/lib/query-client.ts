@@ -1,12 +1,32 @@
 import {
+  MutationCache,
   QueryClient,
   defaultShouldDehydrateQuery,
   isServer,
+  type QueryKey,
 } from "@tanstack/react-query";
 import { HttpError } from "@/lib/http";
 
+declare module "@tanstack/react-query" {
+  interface Register {
+    mutationMeta: {
+      // Query keys to invalidate after the mutation succeeds.
+      invalidates?: QueryKey[];
+    };
+  }
+}
+
 function makeQueryClient() {
-  return new QueryClient({
+  const queryClient: QueryClient = new QueryClient({
+    mutationCache: new MutationCache({
+      // Returning the promise keeps the mutation pending until the invalidated queries have refetched.
+      onSuccess: (_data, _variables, _context, mutation) =>
+        Promise.all(
+          (mutation.meta?.invalidates ?? []).map((queryKey) =>
+            queryClient.invalidateQueries({ queryKey }),
+          ),
+        ),
+    }),
     defaultOptions: {
       queries: {
         // With SSR, set a staleTime above 0 to avoid refetching immediately on the client.
@@ -23,6 +43,8 @@ function makeQueryClient() {
       },
     },
   });
+
+  return queryClient;
 }
 
 let browserQueryClient: QueryClient | undefined;
