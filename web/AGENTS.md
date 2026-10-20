@@ -22,3 +22,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `QueryClientProvider` is set up in `src/app/providers.tsx`. Get the client with `getQueryClient()` from `@/lib/query-client`; never call `new QueryClient()` in components.
 - To prefetch in a Server Component, call `getQueryClient().prefetchQuery(...)`, then wrap the client subtree in `<HydrationBoundary state={dehydrate(queryClient)}>`.
 - Use array query keys that start with the resource name (e.g. `["products", id]`), and keep `queryKey`/`queryFn` together with `queryOptions()`.
+- Call the backend through `httpClient` from `@/lib/http` (`httpClient.get<T>(path, { params, signal })`, `httpClient.post<T>(path, body)`, …), never raw `fetch`. Non-2xx responses throw `HttpError` (`status`, `message`, `body`, `isClientError`). Base URL: `NEXT_PUBLIC_API_URL`.
+- Put each resource's `queryOptions()` factory in `src/features/<resource>/queries.ts` and its mutation hooks in `mutations.ts`.
