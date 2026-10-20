@@ -15,3 +15,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Use shadcn/ui for UI primitives. Add components with `npx shadcn@latest add <name>` (run from `web/`); they land in `src/components/ui/`.
 - Style with Tailwind CSS v4 utilities and the theme tokens in `src/app/globals.css` (`bg-background`, `text-muted-foreground`, …). No CSS modules, no hardcoded colors.
 - Merge class names with `cn()` from `@/lib/utils`.
+
+## Data fetching
+
+- Use TanStack Query (`@tanstack/react-query` v5) for client-side server state. Don't use `useEffect` + `useState` to fetch.
+- `QueryClientProvider` is set up in `src/app/providers.tsx`. Get the client with `getQueryClient()` from `@/lib/query-client`; never call `new QueryClient()` in components.
+- To prefetch in a Server Component, call `getQueryClient().prefetchQuery(...)`, then wrap the client subtree in `<HydrationBoundary state={dehydrate(queryClient)}>`.
+- Use array query keys that start with the resource name (e.g. `["products", id]`), and keep `queryKey`/`queryFn` together with `queryOptions()`.
