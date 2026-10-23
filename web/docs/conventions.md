@@ -13,7 +13,7 @@ Rules for all code in `web/`. Every merge request diff is reviewed against this 
 | ID | Level | Rule |
 |---|---|---|
 | GEN-1 | MUST | Changes stay inside `web/`. Backend (`api/`) or mobile (`mobile/`) changes go in their own MR. |
-| GEN-2 | MUST | `npm run lint` and `npm run build` pass. |
+| GEN-2 | MUST | `npm run lint`, `npm test` and `npm run build` pass. |
 | GEN-3 | MUST | Next.js APIs follow the docs for the installed version (`.next-docs/`, `node_modules/next/dist/docs/`), not older versions. No deprecated APIs. |
 | GEN-4 | MUST | No secrets, tokens or credentials in code. Config comes from environment variables. |
 | GEN-5 | MUST | No commented-out code, `console.log`, or leftover debug code. |
@@ -224,11 +224,58 @@ export class ProductApi {
 export const productApi = new ProductApi(httpClient);
 ```
 
-## 9. Git and merge requests (GIT)
+## 9. Testing (TEST)
+
+Tests use Vitest and Testing Library (`npm test`, `npm run test:watch`, `npm run test:coverage`).
 
 | ID | Level | Rule |
 |---|---|---|
-| GIT-1 | MUST | Commit messages follow Conventional Commits with the `web` scope: `feat(web): …`, `fix(web): …`, `chore(web): …`, `refactor(web): …`, `docs(web): …`. |
+| TEST-1 | MUST | Test files sit next to the file they test and end in `.test.ts` / `.test.tsx` (`product.ts` → `product.test.ts`). |
+| TEST-2 | MUST | Domain functions (`<resource>.ts`, DOMAIN-1) have unit tests covering each rule and its edge cases. |
+| TEST-3 | MUST | Code in `src/lib/` has unit tests. A change in behavior updates or adds tests in the same MR. |
+| TEST-4 | MUST | A bug fix comes with a test that fails without the fix. |
+| TEST-5 | SHOULD | API and service classes are tested when they do more than forward a call (optimistic updates, `select` mappers, building params). Inject a fake through the constructor instead of mocking modules. |
+| TEST-6 | SHOULD | Client components with behavior (forms, validation messages, conditional rendering) have Testing Library tests that find elements by role or label, not by class names or test IDs. Async Server Components and route files aren't unit tested; Vitest doesn't support them. |
+| TEST-7 | MUST | Tests never call a real backend. Mock at the boundary: `fetch` with `vi.stubGlobal` for `lib/http`, a fake API class for services. |
+
+## 10. Git and merge requests (GIT)
+
+| ID | Level | Rule |
+|---|---|---|
+| GIT-1 | MUST | Commit messages follow Conventional Commits with the `web` scope: `feat(web): …`, `fix(web): …`, `chore(web): …`, `refactor(web): …`, `test(web): …`, `docs(web): …`. |
 | GIT-2 | SHOULD | One concern per commit. Setup, refactors and features go in separate commits, so the MR can be reviewed commit by commit. |
 | GIT-3 | MUST | Lockfile changes only come with matching `package.json` changes. |
 | GIT-4 | SHOULD | New dependencies are justified in the MR description. Prefer what's already installed. |
+
+---
+
+## Review configuration
+
+Read by the `/review-mr` skill. The skill holds the scoring and verdict rules shared by every service; this section holds what is specific to `web/`.
+
+**Checks.** Run from `web/`, in this order:
+
+| Check | Command | When |
+|---|---|---|
+| Install | `npm ci` | Only when `node_modules/` is missing (e.g. a fresh worktree) |
+| Lint | `npm run lint` | Always |
+| Types | `npx next typegen && npx tsc --noEmit` | Always |
+| Tests | `npm test` | Always |
+| Coverage | `npm run test:coverage` | Always; report coverage of the changed files |
+| Build | `npm run build` | Always |
+| Audit | `npm audit --omit=dev` | When `package.json` or `package-lock.json` changed |
+
+**Dimensions.** The rules each review dimension checks:
+
+| Dimension | Rules |
+|---|---|
+| Test coverage | TEST-1..7 |
+| Architecture | FS-2..5, NX-1, NX-2, DOMAIN-1..3, DOMAIN-5, DOMAIN-6, DATA-1..3, DATA-9, HTTP-1, HTTP-2, HTTP-6, HTTP-7, HTTP-10 |
+| Code style | GEN-5, GEN-6, TS-1..5, FS-1, NX-4, NX-5, UI-1..7, GIT-1, GIT-2 |
+| API style | HTTP-3..5, HTTP-8, HTTP-9, DATA-4..8 |
+| Security | GEN-4, NX-3, DOMAIN-4 |
+| Migration safety | GEN-3, GIT-3, GIT-4 |
+
+GEN-1 and GEN-2 are checked before scoring: a failing check (GEN-2) or a change outside `web/` (GEN-1) affects the verdict directly.
+
+**Critical rules.** Breaking these is always 🔴 Critical: GEN-1, GEN-4, NX-3.
