@@ -18,6 +18,7 @@ Rules for all code in `web/`. Every merge request diff is reviewed against this 
 | GEN-4 | MUST | No secrets, tokens or credentials in code. Config comes from environment variables. |
 | GEN-5 | MUST | No commented-out code, `console.log`, or leftover debug code. |
 | GEN-6 | SHOULD | Comments explain *why*, not *what*. Non-obvious decisions get a short comment. |
+| GEN-7 | MUST | Every environment variable the app reads is listed in `.env.example` with a comment saying what it is and whether production requires it. Adding, renaming or removing one updates `.env.example` and is mentioned in the MR description, since the deployment needs it too. |
 
 ## 2. TypeScript (TS)
 
@@ -72,6 +73,7 @@ src/
 | UI-5 | MUST | Merge or conditionally apply class names with `cn()` from `@/lib/utils`, not string concatenation or template literals. |
 | UI-6 | MUST | Use `lucide-react` for icons. |
 | UI-7 | SHOULD | Interactive elements are accessible: real `<button>`/`<a>` elements, labels on inputs, `alt` on images, and an `aria-label` on icon-only buttons. |
+| UI-8 | MUST | No `dangerouslySetInnerHTML` with data from an API, the URL or user input; render it as text. If HTML from such a source really must be rendered, sanitize it first and explain why in a comment. |
 
 ## 6. Domain logic (DOMAIN)
 
@@ -85,6 +87,7 @@ The backend owns the business rules and enforces them. The frontend keeps the lo
 | DOMAIN-4 | MUST | Domain checks in the frontend are for UX only (hiding a button, validating a form before sending). Never rely on them for security; the backend checks again. |
 | DOMAIN-5 | SHOULD | When a DTO's shape is awkward for the UI, add a mapper (`toProduct(dto)`) in the domain module and apply it with `select` in the service query (`select: (dtos) => dtos.map(toProduct)`). The cache keeps the raw DTO. Don't add mappers by default. |
 | DOMAIN-6 | SHOULD | Domain logic used by several features goes in `src/lib/` (e.g. `lib/format.ts` for `formatPrice`), not in one feature imported by another (FS-3). |
+| DOMAIN-7 | MUST | User identity and permissions never come from the browser (`localStorage`, cookies readable by JavaScript, URL params, form fields). Don't send a user ID to say whose data to load; the backend takes it from the session. |
 
 Example domain module:
 
@@ -273,9 +276,9 @@ Read by the `/review-mr` skill. The skill holds the scoring and verdict rules sh
 | Architecture | FS-2..5, NX-1, NX-2, DOMAIN-1..3, DOMAIN-5, DOMAIN-6, DATA-1..3, DATA-9, HTTP-1, HTTP-2, HTTP-6, HTTP-7, HTTP-10 |
 | Code style | GEN-5, GEN-6, TS-1..5, FS-1, NX-4, NX-5, UI-1..7, GIT-1, GIT-2 |
 | API style | HTTP-3..5, HTTP-8, HTTP-9, DATA-4..8 |
-| Security | GEN-4, NX-3, DOMAIN-4 |
-| Migration safety | GEN-3, GIT-3, GIT-4 |
+| Security | GEN-4, NX-3, UI-8, DOMAIN-4, DOMAIN-7 |
+| Migration safety | GEN-3, GEN-7, GIT-3, GIT-4 |
 
 GEN-1 and GEN-2 are checked before scoring: a failing check (GEN-2) or a change outside `web/` (GEN-1) affects the verdict directly.
 
-**Critical rules.** Breaking these is always 🔴 Critical: GEN-1, GEN-4, NX-3.
+**Critical rules.** Breaking these is always 🔴 Critical: GEN-1, GEN-4, NX-3, UI-8.
