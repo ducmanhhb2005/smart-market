@@ -41,7 +41,7 @@ src/
   app/                  # routes, layouts, providers (Next.js App Router only)
   components/ui/        # shadcn/ui primitives (generated, see UI-1)
   components/           # shared app components used by more than one feature
-  features/<resource>/  # feature code: dto.ts, <resource>-api.ts, <resource>-service.ts, components/
+  features/<resource>/  # feature code: dto.ts, <resource>.ts (domain), <resource>-api.ts, <resource>-service.ts, components/
   lib/                  # core services reused everywhere (http, query-client, utils)
 ```
 
@@ -73,7 +73,40 @@ src/
 | UI-6 | MUST | Use `lucide-react` for icons. |
 | UI-7 | SHOULD | Interactive elements are accessible: real `<button>`/`<a>` elements, labels on inputs, `alt` on images, and an `aria-label` on icon-only buttons. |
 
-## 6. Data fetching (DATA)
+## 6. Domain logic (DOMAIN)
+
+The backend owns the business rules and enforces them. The frontend keeps the logic the UI needs (derived values, display rules, client-side validation, formatting) in one place per resource instead of spreading it across components.
+
+| ID | Level | Rule |
+|---|---|---|
+| DOMAIN-1 | MUST | Each resource's domain logic lives in `src/features/<resource>/<resource>.ts` (`product.ts`) as exported functions over the DTO types. Components and services call these functions instead of writing the logic inline (`isOutOfStock(product)`, not `product.stock === 0` in JSX). |
+| DOMAIN-2 | MUST | Domain modules are pure: same input, same output, no side effects. They don't import React, TanStack Query, `next/*`, `@/lib/http`, or API and service classes. |
+| DOMAIN-3 | MUST | Use plain functions over plain objects, not classes with methods. Cached data must stay plain JSON: it is dehydrated on the server and sent to the browser, and class instances lose their methods on the way. |
+| DOMAIN-4 | MUST | Domain checks in the frontend are for UX only (hiding a button, validating a form before sending). Never rely on them for security; the backend checks again. |
+| DOMAIN-5 | SHOULD | When a DTO's shape is awkward for the UI, add a mapper (`toProduct(dto)`) in the domain module and apply it with `select` in the service query (`select: (dtos) => dtos.map(toProduct)`). The cache keeps the raw DTO. Don't add mappers by default. |
+| DOMAIN-6 | SHOULD | Domain logic used by several features goes in `src/lib/` (e.g. `lib/format.ts` for `formatPrice`), not in one feature imported by another (FS-3). |
+
+Example domain module:
+
+```ts
+// src/features/products/product.ts
+import type { ProductResponse } from "./dto";
+
+export function isOutOfStock(product: ProductResponse) {
+  return product.stock === 0;
+}
+
+export function discountedPriceCents(product: ProductResponse, percent: number) {
+  return Math.round(product.priceCents * (1 - percent / 100));
+}
+
+// UX only: the backend still checks ownership on every update.
+export function canEdit(product: ProductResponse, userId: string) {
+  return product.ownerId === userId;
+}
+```
+
+## 7. Data fetching (DATA)
 
 | ID | Level | Rule |
 |---|---|---|
@@ -141,7 +174,7 @@ const createProduct = useMutation(productService.create());
 createProduct.mutate(dto, { onSuccess: (product) => router.push(`/products/${product.id}`) });
 ```
 
-## 7. HTTP (HTTP)
+## 8. HTTP (HTTP)
 
 | ID | Level | Rule |
 |---|---|---|
@@ -190,7 +223,7 @@ export class ProductApi {
 export const productApi = new ProductApi(httpClient);
 ```
 
-## 8. Git and merge requests (GIT)
+## 9. Git and merge requests (GIT)
 
 | ID | Level | Rule |
 |---|---|---|
