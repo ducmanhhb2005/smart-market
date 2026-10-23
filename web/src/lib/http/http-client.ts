@@ -1,4 +1,4 @@
-import { HttpError } from "./http-error";
+import { createHttpError } from "./http-error";
 
 type QueryParams = Record<string, string | number | boolean | undefined>;
 
@@ -66,7 +66,7 @@ export class HttpClient {
     const data = await this.parseBody(response);
 
     if (!response.ok) {
-      throw new HttpError(
+      throw createHttpError(
         response.status,
         this.getErrorMessage(data) ?? response.statusText,
         data,
