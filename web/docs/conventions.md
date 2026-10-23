@@ -41,7 +41,7 @@ src/
   app/                  # routes, layouts, providers (Next.js App Router only)
   components/ui/        # shadcn/ui primitives (generated, see UI-1)
   components/           # shared app components used by more than one feature
-  features/<resource>/  # feature code: dto.ts, <resource>-api.ts, queries.ts, mutations.ts, components/
+  features/<resource>/  # feature code: dto.ts, <resource>-api.ts, <resource>-service.ts, components/
   lib/                  # core services reused everywhere (http, query-client, utils)
 ```
 
@@ -79,17 +79,73 @@ src/
 |---|---|---|
 | DATA-1 | MUST | Server state on the client uses TanStack Query. No `useEffect` + `useState` for fetching. |
 | DATA-2 | MUST | Get the query client with `getQueryClient()` from `@/lib/query-client`. Never call `new QueryClient()` elsewhere. |
-| DATA-3 | MUST | Each resource defines its queries as a `queryOptions()` factory in `src/features/<resource>/queries.ts`. Don't write `queryKey`/`queryFn` inline inside components. |
-| DATA-4 | MUST | Query keys are arrays starting with the resource name and built from the factory's `all()` key (`[...productQueries.all(), "list", page]`). Every variable the `queryFn` uses is in the key. |
-| DATA-5 | MUST | Mutations are hooks in `src/features/<resource>/mutations.ts` that call an API class method and declare what to refresh with `meta: { invalidates: [productQueries.all()] }`. The global `MutationCache` in `@/lib/query-client` does the invalidation. Don't write `onSuccess` + `invalidateQueries` by hand, unless the mutation needs something `invalidates` can't express (e.g. `setQueryData` for optimistic updates). |
-| DATA-6 | SHOULD | API class read methods take an optional `signal?: AbortSignal` and pass it to `HttpClient`; queries forward theirs (`queryFn: ({ signal }) => productApi.getById(id, signal)`) so cancelled queries cancel the request. |
-| DATA-7 | SHOULD | Prefetching in a Server Component: `getQueryClient().prefetchQuery(...)` + `<HydrationBoundary state={dehydrate(queryClient)}>`, reusing the same `queryOptions()` factory. |
+| DATA-3 | MUST | Each resource has one service class grouping all its queries and mutations: `ProductService` in `src/features/products/product-service.ts`. It receives its API class through the constructor, and the file exports a shared instance (`export const productService = new ProductService(productApi)`). Like API classes (HTTP-10), services are stateless singletons: the only fields are the injected API class and the `key`. See the example below. |
+| DATA-4 | MUST | Read methods return `queryOptions()` and are named after the data (`list`, `detail`). Write methods return `mutationOptions()` and are named after the action (`create`, `update`, `remove`). Components pass them to the TanStack hooks: `useQuery(productService.list())`, `useMutation(productService.create())`. Don't write `queryKey`/`queryFn`/`mutationFn` inline in components. |
+| DATA-5 | MUST | Query keys are arrays built from the service's `key` (`[...this.key, "list", params]`), so invalidating `key` refreshes every query of the resource. Every variable the `queryFn` uses is in the key. |
+| DATA-6 | MUST | Write methods declare what to refresh with `meta: { invalidates: [this.key] }`; the global `MutationCache` in `@/lib/query-client` does the invalidation. Don't write `onSuccess` + `invalidateQueries` by hand. Optimistic updates (`onMutate` / `onError` with `setQueryData`) go in the service method, using the `client` from the callback context. UI reactions (navigation, toasts, resetting a form) go at the call site: `mutate(dto, { onSuccess })`. |
+| DATA-7 | SHOULD | API class read methods take an optional `signal?: AbortSignal` and pass it to `HttpClient`; service queries forward theirs (`queryFn: ({ signal }) => this.api.getById(id, signal)`) so cancelled queries cancel the request. |
+| DATA-8 | SHOULD | Prefetching in a Server Component: `getQueryClient().prefetchQuery(productService.list())` + `<HydrationBoundary state={dehydrate(queryClient)}>`, after `await connection()` inside a `<Suspense>` boundary (required by `cacheComponents`). |
+
+Example service class:
+
+```ts
+// src/features/products/product-service.ts
+import { mutationOptions, queryOptions } from "@tanstack/react-query";
+import type { CreateProductRequest, ListProductsParams, UpdateProductRequest } from "./dto";
+import { ProductApi, productApi } from "./product-api";
+
+export class ProductService {
+  constructor(private readonly api: ProductApi) {}
+
+  // Every product query key starts with this, so invalidating it refreshes them all.
+  readonly key = ["products"] as const;
+
+  list(params: ListProductsParams = {}) {
+    return queryOptions({
+      queryKey: [...this.key, "list", params],
+      queryFn: ({ signal }) => this.api.list(params, signal),
+    });
+  }
+
+  detail(id: string) {
+    return queryOptions({
+      queryKey: [...this.key, "detail", id],
+      queryFn: ({ signal }) => this.api.getById(id, signal),
+    });
+  }
+
+  create() {
+    return mutationOptions({
+      mutationFn: (dto: CreateProductRequest) => this.api.create(dto),
+      meta: { invalidates: [this.key] },
+    });
+  }
+
+  update(id: string) {
+    return mutationOptions({
+      mutationFn: (dto: UpdateProductRequest) => this.api.update(id, dto),
+      meta: { invalidates: [this.key] },
+    });
+  }
+}
+
+export const productService = new ProductService(productApi);
+```
+
+Usage in a component:
+
+```tsx
+const { data, isPending, error } = useQuery(productService.list());
+const createProduct = useMutation(productService.create());
+
+createProduct.mutate(dto, { onSuccess: (product) => router.push(`/products/${product.id}`) });
+```
 
 ## 7. HTTP (HTTP)
 
 | ID | Level | Rule |
 |---|---|---|
-| HTTP-1 | MUST | Only API classes (HTTP-2) and `src/lib/http/` call `HttpClient`. Components, hooks, queries and mutations go through an API class. No raw `fetch`, axios, or other HTTP libraries. |
+| HTTP-1 | MUST | Only API classes (HTTP-2) and `src/lib/http/` call `HttpClient`. Components and hooks go through a service class (DATA-3), which goes through an API class. No raw `fetch`, axios, or other HTTP libraries. |
 | HTTP-2 | MUST | Each resource has one API class grouping all its endpoints: `ProductApi` in `src/features/products/product-api.ts`. It receives an `HttpClient` through its constructor, and the file exports a shared instance (`export const productApi = new ProductApi(httpClient)`). Other code uses the instance, never `new ProductApi()`. See the example below. |
 | HTTP-3 | MUST | Each API method takes the request DTO as a typed parameter and declares the response DTO as its return type (`create(dto: CreateProductRequest): Promise<ProductResponse>`). TypeScript infers the types on the `HttpClient` call, so no `<…>` at the call site. Use `Promise<void>` for responses with no body. |
 | HTTP-4 | MUST | Pass query strings as `params`, not by building URLs by hand (`get("/products", { params: { page } })`, not `` get(`/products?page=${page}`) ``). |
