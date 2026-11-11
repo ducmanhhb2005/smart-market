@@ -52,6 +52,10 @@ class _ProfileForm extends ConsumerStatefulWidget {
 }
 
 class _ProfileFormState extends ConsumerState<_ProfileForm> {
+  /// With no date yet, the picker opens this many years back: closer to most
+  /// users' birth year than today, so fewer taps through the years.
+  static const _pickerStartAge = 25;
+
   final _formKey = GlobalKey<FormState>();
   late final _lastName = TextEditingController(text: widget.profile?.lastName);
   late final _firstName = TextEditingController(
@@ -91,7 +95,7 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: _dateOfBirth ?? DateTime(now.year - 25),
+      initialDate: _dateOfBirth ?? DateTime(now.year - _pickerStartAge),
       firstDate: DateTime(1900),
       lastDate: now,
     );

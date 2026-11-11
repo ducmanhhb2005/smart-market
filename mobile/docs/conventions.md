@@ -104,6 +104,9 @@ final foodDetailProvider = FutureProvider.autoDispose.family<FoodResponse, Strin
   return ref.watch(foodApiProvider).getById(id, cancelToken: ref.cancelToken());
 });
 
+// A refetch reloads a paged list from page 1, so refetchOnResume is a
+// trade-off here: fresh data from other family members vs. losing the
+// loaded pages and scroll position after 30 s away. Worth it for this list.
 final foodPagesProvider = paginatedProvider<FoodResponse, FoodFilter>((ref, filter) {
   ref.refetchOnResume();
   final api = ref.watch(foodApiProvider);
@@ -127,8 +130,8 @@ final markEatenMutation =
       .read(foodPagesProvider(arg.filter).notifier)
       .updateWhere((f) => f.id == id, (f) => f.copyWith(eaten: arg.eaten)),
   // Not foodPagesProvider: invalidating a paged list reloads it from page 1
-  // and loses the scroll position. The optimistic update already shows the
-  // change, and the list is refetched on resume and pull-to-refresh.
+  // and loses the scroll position on every toggle. The optimistic update
+  // already shows the change; pull-to-refresh and resume resync the list.
   invalidates: (id) => [foodDetailProvider(id)],
 );
 ```
@@ -225,7 +228,7 @@ final foodApiProvider = Provider<FoodApi>((ref) {
 |---|---|---|
 | SEC-1 | MUST | Access and refresh tokens are stored only through `TokenStorage` (`flutter_secure_storage`). Never in `shared_preferences`, files, logs, state classes exposed to widgets, or crash reports. |
 | SEC-2 | MUST | Never log passwords, tokens, the `Authorization` header, OTP codes or full request bodies of auth endpoints. The HTTP logger redacts them and runs only when `AppConfig.logHttp` is true. |
-| SEC-3 | MUST | Only the auth interceptor in `core/auth/` adds the `Authorization` header and refreshes tokens. Refresh is single-flight, and the rotated refresh token from every refresh response replaces the stored one. |
+| SEC-3 | MUST | Only the auth interceptor in `core/auth/` adds the `Authorization` header and refreshes tokens. Refresh is single-flight, and the rotated refresh token from every refresh response replaces the stored one. A request is replayed only with tokens rotated from the token it was sent with, never with another session's tokens (after a logout and a new sign-in). |
 | SEC-4 | MUST | Release builds use an `https://` API base URL. Cleartext HTTP is allowed only in debug builds for local development. |
 | SEC-5 | MUST | Role and permission checks in the app (`isGroupAdmin`, hiding a button) are for UX only. The backend checks again; never skip a request or trust local state as authorization. |
 | SEC-6 | MUST | User identity comes from the session, not from user input or persisted UI state. Don't send a user ID to say whose data to load when the backend can take it from the token. |

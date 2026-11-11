@@ -46,6 +46,11 @@ class AsyncValueView<T> extends StatelessWidget {
   /// error view. For forms, so a failed background refetch doesn't throw
   /// away what the user typed. The error view still shows when there is no
   /// previous data.
+  ///
+  /// Only for providers whose inputs can't change while the screen is open:
+  /// a failed reload after an input change (another group or user) also
+  /// keeps the previous input's data. The edit profile form qualifies: a
+  /// user change signs out and leaves the screen.
   final bool keepDataOnError;
 
   @override
