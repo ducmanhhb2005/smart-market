@@ -85,6 +85,9 @@ class _NavigationTab extends StatelessWidget {
       selected: selected,
       button: true,
       label: item.label,
+      // The children are excluded, and the InkWell's tap action with them:
+      // without its own, screen readers couldn't switch tabs.
+      onTap: onTap,
       excludeSemantics: true,
       child: Material(
         color: selected ? colors.primarySoft : Colors.transparent,
