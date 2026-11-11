@@ -11,3 +11,15 @@ String shortNameOf(UserResponse user) {
   if (username != null && username.isNotEmpty) return username;
   return user.email.split('@').first;
 }
+
+/// Up to two initials: "Minh Anh" → "MA", "minhanh" → "M", "" → "?".
+String initialsOf(String name) {
+  final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+  if (words.isEmpty) return '?';
+  final letters = words.length == 1 ? [words.first] : [words.first, words.last];
+  // First code point, so a precomposed "Đ" or an emoji stays whole.
+  return letters
+      .map((word) => String.fromCharCode(word.runes.first))
+      .join()
+      .toUpperCase();
+}

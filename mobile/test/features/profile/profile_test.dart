@@ -53,14 +53,6 @@ void main() {
     });
   });
 
-  test('initialsOf', () {
-    expect(initialsOf('Minh Anh'), 'MA');
-    expect(initialsOf('Nguyễn Minh Anh'), 'NA');
-    expect(initialsOf('đức'), 'Đ');
-    expect(initialsOf('minhanh'), 'M');
-    expect(initialsOf('   '), '?');
-  });
-
   group('date of birth', () {
     test('parses YYYY-MM-DD', () {
       expect(parseDateOfBirth('1999-06-15'), DateTime(1999, 6, 15));

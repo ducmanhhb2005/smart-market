@@ -38,10 +38,7 @@ class HomeScreen extends ConsumerWidget {
             IconButton(
               tooltip: l10n.profileTitle,
               onPressed: () => context.go(AppRoutes.account),
-              icon: InitialsAvatar(
-                initials: name.isEmpty ? '?' : name[0].toUpperCase(),
-                size: 40,
-              ),
+              icon: InitialsAvatar(initials: initialsOf(name), size: 40),
             ),
           ],
         ),

@@ -25,18 +25,6 @@ String profileNameOf(UserResponse user, UserProfileResponse? profile) {
   return shortNameOf(user);
 }
 
-/// Up to two initials: "Minh Anh" → "MA", "minhanh" → "M".
-String initialsOf(String name) {
-  final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
-  if (words.isEmpty) return '?';
-  final letters = words.length == 1 ? [words.first] : [words.first, words.last];
-  // First code point, so a precomposed "Đ" stays whole.
-  return letters
-      .map((word) => String.fromCharCode(word.runes.first))
-      .join()
-      .toUpperCase();
-}
-
 /// Parses the backend's `YYYY-MM-DD`, or null when absent or malformed.
 DateTime? parseDateOfBirth(String? value) {
   if (value == null) return null;
