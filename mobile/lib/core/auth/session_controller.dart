@@ -90,10 +90,10 @@ class SessionController extends AsyncNotifier<Session> {
   ///
   /// The backend creates accounts as `pending` and refuses to sign them in
   /// until the email is verified, so a pending account stays signed out;
-  /// check [RegisterResponse.status] (see [isPendingVerification]).
+  /// check [RegisterResponse.status] (see [canSignIn]).
   Future<RegisterResponse> register(RegisterRequest dto) async {
     final account = await ref.read(authApiProvider).register(dto);
-    if (!isPendingVerification(account.status)) {
+    if (canSignIn(account.status)) {
       await login(LoginRequest(email: dto.email, password: dto.password));
     }
     return account;

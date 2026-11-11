@@ -1,8 +1,9 @@
 import 'package:smart_market/core/auth/auth_dto.dart';
 
-/// Whether an account [status] waits for email verification before it can
-/// sign in (`UserStatus.PENDING` in the backend).
-bool isPendingVerification(String status) => status == 'pending';
+/// Whether an account with [status] may sign in. The backend refuses every
+/// status but `active` (`UserStatus.ACTIVE`): a new account is `pending`
+/// (or `pending verification`) until its email is verified.
+bool canSignIn(String status) => status == 'active';
 
 /// A short name for greetings when no profile name is known: the username,
 /// else the part of the email before `@`.

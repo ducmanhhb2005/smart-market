@@ -3,9 +3,11 @@ import 'package:smart_market/core/auth/auth_dto.dart';
 import 'package:smart_market/core/auth/user_display.dart';
 
 void main() {
-  test('isPendingVerification', () {
-    expect(isPendingVerification('pending'), isTrue);
-    expect(isPendingVerification('active'), isFalse);
+  test('canSignIn: only active accounts, like the backend', () {
+    expect(canSignIn('active'), isTrue);
+    for (final status in ['pending', 'pending verification', 'suspended']) {
+      expect(canSignIn(status), isFalse, reason: status);
+    }
   });
 
   test('shortNameOf: username, else the email before @', () {

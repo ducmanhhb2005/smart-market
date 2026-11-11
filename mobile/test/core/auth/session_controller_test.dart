@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:smart_market/core/auth/account_api.dart';
+import 'package:smart_market/core/auth/auth_api.dart';
 import 'package:smart_market/core/auth/auth_dto.dart';
 import 'package:smart_market/core/auth/auth_events.dart';
 import 'package:smart_market/core/auth/auth_providers.dart';
@@ -19,9 +20,16 @@ import '../../support/test_app.dart';
 
 class _MockAccountApi extends Mock implements AccountApi {}
 
+class _MockAuthApi extends Mock implements AuthApi {}
+
 void main() {
   late FakeAuthBackend backend;
   late InMemoryTokenStorage storage;
+
+  setUpAll(() {
+    registerFallbackValue(const RegisterRequest(email: '', password: ''));
+    registerFallbackValue(const LoginRequest(email: '', password: ''));
+  });
 
   setUp(() {
     backend = FakeAuthBackend.seeded(latency: Duration.zero);
@@ -34,7 +42,9 @@ void main() {
         ...baseOverrides(authBackend: backend, tokenStorage: storage),
         for (final override in extra)
           if (override is AccountApi)
-            accountApiProvider.overrideWithValue(override),
+            accountApiProvider.overrideWithValue(override)
+          else if (override is AuthApi)
+            authApiProvider.overrideWithValue(override),
       ],
     );
   }
@@ -237,4 +247,38 @@ void main() {
     expect(c.read(sessionControllerProvider).value, isA<Unauthenticated>());
     expect(await storage.read(), isNull);
   });
+
+  // The backend signs in only `active` accounts; calling login for any
+  // other status would fail with "invalid credentials" after a successful
+  // sign-up.
+  for (final status in ['pending verification', 'inactive']) {
+    test('a new "$status" account stays signed out, without a login '
+        'attempt', () async {
+      final auth = _MockAuthApi();
+      when(() => auth.register(any())).thenAnswer(
+        (_) async => RegisterResponse(
+          id: 'user-9',
+          email: 'new@family.vn',
+          status: status,
+          emailVerified: false,
+          createdAt: DateTime.utc(2026),
+        ),
+      );
+      final c = container(extra: [auth]);
+      await c.read(sessionControllerProvider.future);
+
+      final account = await c
+          .read(sessionControllerProvider.notifier)
+          .register(
+            const RegisterRequest(
+              email: 'new@family.vn',
+              password: 'password123',
+            ),
+          );
+
+      expect(account.status, status);
+      verifyNever(() => auth.login(any()));
+      expect(c.read(sessionControllerProvider).value, isA<Unauthenticated>());
+    });
+  }
 }
