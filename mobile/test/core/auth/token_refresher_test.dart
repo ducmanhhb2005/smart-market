@@ -74,13 +74,48 @@ void main() {
     expect(exchangedWith, ['refresh-1']);
   });
 
-  test('returns the stored tokens when already rotated', () async {
-    await storage.write(rotated);
+  test(
+    'a request older than several rotations gets the latest tokens',
+    () async {
+      const third = AuthTokens(accessToken: 'access-3', refreshToken: 'r-3');
+      exchange = (refreshToken) async =>
+          refreshToken == 'refresh-1' ? rotated : third;
+      final subject = refresher();
+      await subject.refresh(staleAccessToken: 'access-1');
+      await subject.refresh(staleAccessToken: 'access-2');
+
+      final tokens = await subject.refresh(staleAccessToken: 'access-1');
+
+      expect(tokens, third);
+      expect(exchangedWith, ['refresh-1', 'refresh-2']);
+    },
+  );
+
+  test("another session's tokens are never used for an old request", () async {
+    // Signed out, then in again (maybe as someone else): not a rotation.
+    const otherSession = AuthTokens(accessToken: 'b-1', refreshToken: 'rb-1');
+    await storage.write(otherSession);
 
     final tokens = await refresher().refresh(staleAccessToken: 'access-1');
 
-    expect(tokens, rotated);
+    expect(tokens, isNull);
+    expect(await storage.read(), otherSession);
     expect(exchangedWith, isEmpty);
+    expect(expiredEvents, 0);
+  });
+
+  test('a new session started during the exchange keeps its tokens', () async {
+    const otherSession = AuthTokens(accessToken: 'b-1', refreshToken: 'rb-1');
+    final gate = Completer<AuthTokens>();
+    exchange = (_) => gate.future;
+
+    final pending = refresher().refresh(staleAccessToken: 'access-1');
+    await Future<void>.delayed(Duration.zero);
+    await storage.write(otherSession);
+    gate.complete(rotated);
+
+    expect(await pending, isNull);
+    expect(await storage.read(), otherSession);
   });
 
   test('returns null without tokens', () async {

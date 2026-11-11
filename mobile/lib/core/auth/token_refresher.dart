@@ -22,8 +22,33 @@ class TokenRefresher {
 
   Future<void> _queue = Future<void>.value();
 
-  /// Returns tokens newer than [staleAccessToken], or null when the session is
-  /// over (signed out, or the backend rejected the refresh token).
+  /// Access token → the access token it was rotated to, most recent last.
+  /// Requests still in flight may hold any of the recent ones.
+  final Map<String, String> _rotations = {};
+  static const _maxRotations = 32;
+
+  void _remember({required String from, required String to}) {
+    _rotations[from] = to;
+    if (_rotations.length > _maxRotations) {
+      _rotations.remove(_rotations.keys.first);
+    }
+  }
+
+  /// Whether [latest] was reached from [sent] through rotations made here.
+  bool _rotatedFrom(String sent, String latest) {
+    var token = sent;
+    for (var hops = 0; hops < _rotations.length; hops++) {
+      final next = _rotations[token];
+      if (next == null) return false;
+      if (next == latest) return true;
+      token = next;
+    }
+    return false;
+  }
+
+  /// Returns the tokens [staleAccessToken] was rotated to, or null when its
+  /// session is over: signed out, replaced by another sign-in, or the backend
+  /// rejected the refresh token.
   ///
   /// Throws the [ApiException] of a transient failure (offline, timeout, 5xx):
   /// the session is kept and the caller's request fails with that error.
@@ -36,15 +61,24 @@ class TokenRefresher {
   Future<AuthTokens?> _refreshIfStale(String staleAccessToken) async {
     final current = await _storage.read();
     if (current == null) return null;
-    if (current.accessToken != staleAccessToken) return current;
+    if (current.accessToken != staleAccessToken) {
+      // Replay only with tokens this session rotated to from the one the
+      // request sent. Tokens of another session (signed out, then in again,
+      // maybe as someone else) must never carry the old session's request.
+      return _rotatedFrom(staleAccessToken, current.accessToken)
+          ? current
+          : null;
+    }
 
     try {
       final tokens = await _exchange(current.refreshToken);
-      // Signed out (or in again) while the exchange was in flight: keep what
-      // is stored now, so a logout isn't undone by a late refresh.
+      // Signed out (or in again) while the exchange was in flight: drop the
+      // result, so a late refresh neither undoes a logout nor replays the
+      // request with another session's tokens.
       final latest = await _storage.read();
-      if (latest?.refreshToken != current.refreshToken) return latest;
+      if (latest?.refreshToken != current.refreshToken) return null;
       await _storage.write(tokens);
+      _remember(from: current.accessToken, to: tokens.accessToken);
       return tokens;
     } on ApiException catch (error) {
       if (error.isRetryable || error is CancelledException) rethrow;

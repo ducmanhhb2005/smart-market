@@ -53,7 +53,8 @@ class AuthInterceptor extends Interceptor {
 
     try {
       final tokens = await _refresher.refresh(staleAccessToken: sentToken);
-      // Session is over: let the 401 through; the session controller was told.
+      // The request's session is over (expired, or replaced by another
+      // sign-in): let the 401 through instead of replaying it.
       if (tokens == null) return handler.next(err);
 
       final data = options.data;
