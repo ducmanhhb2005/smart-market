@@ -117,25 +117,33 @@ void main() {
     expect(await storage.read(), isNotNull);
   });
 
-  test('logout clears tokens even if the backend call fails', () async {
-    final api = _MockAccountApi();
-    when(
-      api.getCurrentUser,
-    ).thenAnswer((_) async => backend.me((await storage.read())!.accessToken));
-    when(api.logout).thenThrow(const ServerException());
-    final c = container(extra: [api]);
-    await c.read(sessionControllerProvider.future);
-    await c.read(sessionControllerProvider.notifier).login(demo);
+  // Any error, not only an ApiException: logout never leaves the user
+  // signed in, and never throws.
+  for (final failure in <Object>[
+    const ServerException(),
+    StateError('not an ApiException'),
+  ]) {
+    test('logout clears tokens even if the backend call fails '
+        '(${failure.runtimeType})', () async {
+      final api = _MockAccountApi();
+      when(api.getCurrentUser).thenAnswer(
+        (_) async => backend.me((await storage.read())!.accessToken),
+      );
+      when(api.logout).thenAnswer((_) async => throw failure);
+      final c = container(extra: [api]);
+      await c.read(sessionControllerProvider.future);
+      await c.read(sessionControllerProvider.notifier).login(demo);
 
-    await c.read(sessionControllerProvider.notifier).logout();
+      await c.read(sessionControllerProvider.notifier).logout();
 
-    expect(
-      c.read(sessionControllerProvider).value,
-      const Session.unauthenticated(),
-    );
-    expect(await storage.read(), isNull);
-    expect(c.read(currentUserIdProvider), isNull);
-  });
+      expect(
+        c.read(sessionControllerProvider).value,
+        const Session.unauthenticated(),
+      );
+      expect(await storage.read(), isNull);
+      expect(c.read(currentUserIdProvider), isNull);
+    });
+  }
 
   test('a session expired event signs out with expired: true', () async {
     final c = container();
