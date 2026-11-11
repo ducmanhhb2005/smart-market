@@ -47,13 +47,39 @@ class HttpProfileApi implements ProfileApi {
   }
 }
 
-/// In-memory [ProfileApi] (HTTP-11). Every user starts with an empty profile
-/// (the real backend currently returns an error until a profile row exists).
+/// In-memory [ProfileApi] (HTTP-11), following the backend contract: a user
+/// without a profile row gets `404 USER_PROFILE_NOT_FOUND` on read and on
+/// update (the backend has no endpoint to create one yet).
 class FakeProfileApi implements ProfileApi {
-  FakeProfileApi({this._latency = const Duration(milliseconds: 300)});
+  FakeProfileApi({
+    this._latency = const Duration(milliseconds: 300),
+    Map<String, UserProfileResponse>? profiles,
+  }) : _profiles = {...?profiles};
+
+  /// With a profile for the demo account of `FakeAuthBackend.seeded`.
+  factory FakeProfileApi.seeded({
+    Duration latency = const Duration(milliseconds: 300),
+  }) {
+    final now = DateTime.now().toUtc();
+    return FakeProfileApi(
+      latency: latency,
+      profiles: {
+        _demoUserId: UserProfileResponse(
+          userId: _demoUserId,
+          firstName: 'Minh Anh',
+          lastName: 'Nguyễn',
+          dateOfBirth: '1995-03-08',
+          createdAt: now,
+          updatedAt: now,
+        ),
+      },
+    );
+  }
+
+  static const _demoUserId = 'user-1';
 
   final Duration _latency;
-  final Map<String, UserProfileResponse> _profiles = {};
+  final Map<String, UserProfileResponse> _profiles;
 
   @override
   Future<UserProfileResponse> getByUserId(
@@ -61,7 +87,7 @@ class FakeProfileApi implements ProfileApi {
     CancelToken? cancelToken,
   }) async {
     await Future<void>.delayed(_latency);
-    return _profiles[userId] ??= _empty(userId);
+    return _profiles[userId] ?? (throw _notFound);
   }
 
   @override
@@ -70,7 +96,7 @@ class FakeProfileApi implements ProfileApi {
     UpdateUserProfileRequest dto,
   ) async {
     await Future<void>.delayed(_latency);
-    final current = _profiles[userId] ?? _empty(userId);
+    final current = _profiles[userId] ?? (throw _notFound);
     return _profiles[userId] = current.copyWith(
       firstName: dto.firstName,
       lastName: dto.lastName,
@@ -81,13 +107,13 @@ class FakeProfileApi implements ProfileApi {
     );
   }
 
-  UserProfileResponse _empty(String userId) {
-    final now = DateTime.now().toUtc();
-    return UserProfileResponse(userId: userId, createdAt: now, updatedAt: now);
-  }
+  static const _notFound = NotFoundException(
+    code: ApiErrorCodes.userProfileNotFound,
+    message: 'User profile not found',
+  );
 }
 
 final profileApiProvider = Provider<ProfileApi>((ref) {
-  if (ref.watch(appConfigProvider).useFakeApi) return FakeProfileApi();
+  if (ref.watch(appConfigProvider).useFakeApi) return FakeProfileApi.seeded();
   return HttpProfileApi(ref.watch(httpClientProvider));
 });
