@@ -72,7 +72,7 @@ State uses Riverpod 3 (`flutter_riverpod`), with providers written by hand (no `
 | STATE-1 | MUST | There is exactly one `ProviderScope`, created in `lib/app/bootstrap.dart`. Global overrides (fake APIs, test doubles) go there or in tests, nowhere else. No global mutable singletons outside Riverpod (no `static` state, no service locators). |
 | STATE-2 | MUST | Server state is read through query providers in `features/<resource>/<resource>_providers.dart`: `FutureProvider.autoDispose` for a single value, `FutureProvider.autoDispose.family` when it takes arguments. Widgets never call API classes, and never fetch in `initState` + `setState`. |
 | STATE-3 | MUST | Every value a query provider uses to fetch is either a family argument or a watched provider (`ref.watch(activeGroupIdProvider)`). Never `ref.read` inside a provider's body. Family arguments are `freezed` params classes or primitives, so equality works. |
-| STATE-4 | MUST | Data that belongs to a family group watches `activeGroupIdProvider` (or uses the group-scoped helper in `core/state/`), so switching groups refetches it and never shows the previous group's data. |
+| STATE-4 | MUST | Data that belongs to a family group watches `activeGroupIdProvider`, so switching groups refetches it and never shows the previous group's data. |
 | STATE-5 | MUST | Writes go through the mutation helper in `core/state/` (`MutationController`), never by calling the API from a widget. The mutation declares what it invalidates next to its definition in `<resource>_providers.dart`; widgets don't call `ref.invalidate` for server data. UI reactions (navigation, toast, closing a sheet, resetting a form) go at the call site. |
 | STATE-6 | MUST | An optimistic update must roll back on error and surface the error. The UI never shows unsaved data as if it were saved. Use `updateWhere` / `removeWhere` on the `PaginatedController`: their undo reverts only that change, so concurrent updates and refetched data are kept. |
 | STATE-7 | MUST | Paged lists use `PaginatedController` and `PaginatedListView` from `core/state/` and `ui/`. Don't reimplement page tracking, `hasMore` or load-more guards in a feature. |
@@ -118,14 +118,22 @@ final createFoodMutation = mutationProvider<CreateFoodRequest, FoodResponse>(
 );
 
 // Optimistic, one state per item so several items can be toggled at once.
-final markEatenMutation = mutationFamilyProvider<String, bool, FoodResponse>(
-  (ref, id, eaten) => ref.read(foodApiProvider).markEaten(id, eaten),
-  optimistic: (ref, id, eaten) => ref
-      .read(foodPagesProvider(const FoodFilter()).notifier)
-      .updateWhere((f) => f.id == id, (f) => f.copyWith(eaten: eaten)),
-  invalidates: (id) => [foodPagesProvider, foodDetailProvider(id)],
+// The arg carries the filter of the list on screen: the optimistic update
+// must target that list instance, not a default one nobody watches.
+final markEatenMutation =
+    mutationFamilyProvider<String, ({bool eaten, FoodFilter filter}), FoodResponse>(
+  (ref, id, arg) => ref.read(foodApiProvider).markEaten(id, arg.eaten),
+  optimistic: (ref, id, arg) => ref
+      .read(foodPagesProvider(arg.filter).notifier)
+      .updateWhere((f) => f.id == id, (f) => f.copyWith(eaten: arg.eaten)),
+  // Not foodPagesProvider: invalidating a paged list reloads it from page 1
+  // and loses the scroll position. The optimistic update already shows the
+  // change, and the list is refetched on resume and pull-to-refresh.
+  invalidates: (id) => [foodDetailProvider(id)],
 );
 ```
+
+Invalidate a paged list after writes that change which items it contains or their order (create, delete, a change to the field it is sorted by); for an in-place change of one item, update it with `updateWhere` instead.
 
 Usage in widgets:
 
@@ -163,7 +171,7 @@ AppButton(
 
 | ID | Level | Rule |
 |---|---|---|
-| HTTP-1 | MUST | Only API classes and `lib/core/network/` use `HttpClient`. No direct `dio`, `http` or other HTTP packages anywhere else. |
+| HTTP-1 | MUST | Only API classes and `lib/core/network/` use `HttpClient`. No direct `dio`, `http` or other HTTP packages anywhere else, except the auth interceptor in `core/auth/` (SEC-3). `CancelToken` is re-exported by `core/network/network.dart`; import it from there. |
 | HTTP-2 | MUST | Each resource has one API: an `abstract interface class FoodApi` in `features/foods/food_api.dart` with an HTTP implementation (`HttpFoodApi`) that receives `HttpClient` through its constructor. A `foodApiProvider` exposes it. Other code depends on the interface through the provider, never `HttpFoodApi(...)` directly. |
 | HTTP-3 | MUST | Each API method takes the request DTO as a typed parameter and returns the typed response DTO (`Future<FoodResponse> create(CreateFoodRequest dto)`). `Future<void>` for responses with no body. |
 | HTTP-4 | MUST | Query strings are passed as `params`, not built into the path by hand. |
@@ -247,7 +255,7 @@ The backend owns the business rules and enforces them. The app keeps the logic t
 | UI-6 | MUST | Every screen that loads data handles loading, error (with retry), empty and data states. Lists support pull-to-refresh. |
 | UI-7 | SHOULD | Widgets are small `StatelessWidget`/`ConsumerWidget` classes, not private `_buildX()` methods returning widgets. Use `ConsumerWidget` only where a widget watches providers, and keep it as low in the tree as possible. |
 | UI-8 | SHOULD | Interactive elements are accessible: tap targets at least 48×48, `Semantics`/`tooltip` on icon-only buttons, labels on text fields. Layouts work on small phones and with large text (no overflow). |
-| UI-9 | MUST | Navigation uses `go_router` with named routes defined in `lib/app/router/`. No `Navigator.push` with inline routes. Route parameters are parsed and validated in the router, not in the screen. |
+| UI-9 | MUST | Navigation uses `go_router` with the routes defined in `lib/app/router/`, navigating by the path constants in `AppRoutes` (`context.go(AppRoutes.account)`). No `Navigator.push` with inline routes, no path strings typed in screens. Route parameters are parsed and validated in the router, not in the screen. |
 | UI-10 | MUST | Numbers (quantities, prices) are formatted with `core/format/` helpers and right-aligned in lists and tables; text is left-aligned. |
 
 ## 9. Testing (TEST)

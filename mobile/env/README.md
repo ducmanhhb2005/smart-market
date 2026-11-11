@@ -13,6 +13,6 @@ Only `example.json` is committed. Every other file in this folder is git-ignored
 
 | Key | Meaning | Example | Required in release |
 |---|---|---|---|
-| `API_BASE_URL` | Backend base URL including the `/api/v1` prefix. Android emulator reaches the host machine at `10.0.2.2`; iOS simulator at `localhost`; a real device needs the machine's LAN IP. Release builds must use `https://` (SEC-4). | `http://10.0.2.2:3000/api/v1` | Yes |
+| `API_BASE_URL` | Backend base URL including the `/api/v1` prefix. Android emulator reaches the host machine at `10.0.2.2`; iOS simulator at `localhost`; a real device needs the machine's LAN IP. Release and profile builds must use `https://` (SEC-4). | `http://10.0.2.2:3000/api/v1` | Yes |
 | `USE_FAKE_API` | `true` replaces every API that has a fake (`Fake<Resource>Api`) with its in-memory version, so screens can be built before the backend endpoint exists. | `false` | No (must be `false`) |
-| `LOG_HTTP` | `true` logs HTTP requests and responses in debug builds, with tokens and passwords redacted (SEC-2). Ignored in release builds. | `true` | No |
+| `LOG_HTTP` | `true` logs one line per HTTP request in debug builds: method, path, status and duration. Headers, query values and bodies are never logged (SEC-2). Ignored in profile and release builds. | `true` | No |
