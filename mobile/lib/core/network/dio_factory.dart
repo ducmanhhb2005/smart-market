@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:smart_market/core/config/app_config.dart';
 import 'package:smart_market/core/network/http_log_interceptor.dart';
 
+/// Wiring for core/auth and tests, kept out of the network barrel so
+/// features can't build a dio of their own (HTTP-1).
+///
 /// The transport under every dio instance. Null (the default) uses dio's
 /// own; tests override it with a fake adapter, so the real HTTP stack
 /// (interceptors, refresh, API classes) runs without a network (TEST-7).

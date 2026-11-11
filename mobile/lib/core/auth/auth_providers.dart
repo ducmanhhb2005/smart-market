@@ -7,6 +7,9 @@ import 'package:smart_market/core/auth/fake_auth_backend.dart';
 import 'package:smart_market/core/auth/token_refresher.dart';
 import 'package:smart_market/core/auth/token_storage.dart';
 import 'package:smart_market/core/config/app_config.dart';
+// Not exported by the network barrel: only the auth wiring builds dio
+// instances; features get an HttpClient (HTTP-1, FS-4).
+import 'package:smart_market/core/network/dio_factory.dart';
 import 'package:smart_market/core/network/network.dart';
 
 /// Persisted tokens. Overridden with [InMemoryTokenStorage] in tests.

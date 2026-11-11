@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:smart_market/core/auth/auth_interceptor.dart';
 import 'package:smart_market/core/auth/auth_providers.dart';
 import 'package:smart_market/core/config/app_config.dart';
+// Not exported by the network barrel: only the auth wiring builds dio
+// instances; features get an HttpClient (HTTP-1, FS-4).
+import 'package:smart_market/core/network/dio_factory.dart';
 import 'package:smart_market/core/network/network.dart';
 
 /// The authenticated [HttpClient] every API class receives (HTTP-2).
