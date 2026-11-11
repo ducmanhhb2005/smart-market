@@ -11,6 +11,7 @@ import 'package:smart_market/core/config/app_config.dart';
 import 'package:smart_market/core/connectivity/connectivity.dart';
 import 'package:smart_market/core/storage/key_value_store.dart';
 import 'package:smart_market/l10n/gen/app_localizations.dart';
+import 'package:smart_market/ui/theme/app_theme.dart';
 
 /// Config for tests: fake APIs, no logging, unreachable base URL.
 const testConfig = AppConfig(
@@ -78,9 +79,10 @@ void usePhoneScreen(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-/// Wraps [child] with the Vietnamese localization.
+/// Wraps [child] with the app theme and Vietnamese localization.
 Widget testApp(Widget child) {
   return MaterialApp(
+    theme: AppTheme.light(),
     locale: const Locale('vi'),
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
