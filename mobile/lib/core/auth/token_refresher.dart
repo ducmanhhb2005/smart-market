@@ -40,6 +40,10 @@ class TokenRefresher {
 
     try {
       final tokens = await _exchange(current.refreshToken);
+      // Signed out (or in again) while the exchange was in flight: keep what
+      // is stored now, so a logout isn't undone by a late refresh.
+      final latest = await _storage.read();
+      if (latest?.refreshToken != current.refreshToken) return latest;
       await _storage.write(tokens);
       return tokens;
     } on ApiException catch (error) {

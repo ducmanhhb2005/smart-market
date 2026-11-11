@@ -45,6 +45,20 @@ void main() {
     expect(exchangedWith, ['refresh-1']);
   });
 
+  test('a logout during the exchange is not undone by its result', () async {
+    final gate = Completer<AuthTokens>();
+    exchange = (_) => gate.future;
+
+    final pending = refresher().refresh(staleAccessToken: 'access-1');
+    await Future<void>.delayed(Duration.zero);
+    await storage.clear();
+    gate.complete(rotated);
+
+    expect(await pending, isNull);
+    expect(await storage.read(), isNull);
+    expect(expiredEvents, 0);
+  });
+
   test('concurrent refreshes exchange the token only once', () async {
     final gate = Completer<AuthTokens>();
     exchange = (_) => gate.future;
