@@ -31,7 +31,7 @@ class Validators {
   /// Non-blank. [field] is the field's label, used in the message.
   Validator required(String field) {
     return (value) => (value == null || value.trim().isEmpty)
-        ? _l10n.validationRequired(field.toLowerCase())
+        ? _l10n.validationRequired(field)
         : null;
   }
 

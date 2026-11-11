@@ -32,7 +32,7 @@
   "errorNoActiveGroup": "You haven't picked a family group.",
   "errorUnknown": "Something went wrong. Please try again.",
 
-  "validationRequired": "Please enter {field}.",
+  "validationRequired": "{field} is required.",
   "validationEmail": "Invalid email address.",
   "validationTooLong": "{field} must be at most {max} characters.",
   "validationPasswordLength": "Password must be {min} to {max} characters.",

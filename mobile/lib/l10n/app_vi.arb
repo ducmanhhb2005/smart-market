@@ -38,7 +38,7 @@
   "errorNoActiveGroup": "Bạn chưa chọn nhóm gia đình.",
   "errorUnknown": "Đã có lỗi xảy ra. Vui lòng thử lại.",
 
-  "validationRequired": "Vui lòng nhập {field}.",
+  "validationRequired": "{field} không được để trống.",
   "@validationRequired": {
     "placeholders": { "field": { "type": "String" } }
   },

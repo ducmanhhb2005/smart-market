@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_market/core/auth/fake_auth_backend.dart';
@@ -27,25 +26,15 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder field(String label) => find.descendant(
-    of: find
-        .ancestor(of: find.text(label), matching: find.byType(Column))
-        .first,
-    matching: find.byType(TextFormField),
-  );
-
   testWidgets('validates offline before sending anything', (tester) async {
     await pumpLogin(tester);
 
     await tester.tap(find.text(l10n.authLogin));
     await tester.pumpAndSettle();
 
+    expect(find.text(l10n.validationRequired(l10n.authEmail)), findsOneWidget);
     expect(
-      find.text(l10n.validationRequired(l10n.authEmail.toLowerCase())),
-      findsOneWidget,
-    );
-    expect(
-      find.text(l10n.validationRequired(l10n.authPassword.toLowerCase())),
+      find.text(l10n.validationRequired(l10n.authPassword)),
       findsOneWidget,
     );
   });
@@ -53,8 +42,11 @@ void main() {
   testWidgets('shows the wrong password message', (tester) async {
     await pumpLogin(tester);
 
-    await tester.enterText(field(l10n.authEmail), FakeAuthBackend.demoEmail);
-    await tester.enterText(field(l10n.authPassword), 'wrong-password');
+    await tester.enterText(
+      fieldLabelled(l10n.authEmail),
+      FakeAuthBackend.demoEmail,
+    );
+    await tester.enterText(fieldLabelled(l10n.authPassword), 'wrong-password');
     await tester.tap(find.text(l10n.authLogin));
     await tester.pumpAndSettle();
 
@@ -68,9 +60,12 @@ void main() {
   testWidgets('signs in with the right password', (tester) async {
     await pumpLogin(tester);
 
-    await tester.enterText(field(l10n.authEmail), FakeAuthBackend.demoEmail);
     await tester.enterText(
-      field(l10n.authPassword),
+      fieldLabelled(l10n.authEmail),
+      FakeAuthBackend.demoEmail,
+    );
+    await tester.enterText(
+      fieldLabelled(l10n.authPassword),
       FakeAuthBackend.demoPassword,
     );
     await tester.tap(find.text(l10n.authLogin));

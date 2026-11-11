@@ -16,7 +16,7 @@ void main() {
   test('required rejects blank values', () {
     final validator = v.required('Email');
 
-    expect(validator(null), l10n.validationRequired('email'));
+    expect(validator(null), l10n.validationRequired('Email'));
     expect(validator('   '), isNotNull);
     expect(validator('a'), isNull);
   });
@@ -76,7 +76,7 @@ void main() {
   test('all returns the first error', () {
     final validator = v.all([v.required('Email'), v.email()]);
 
-    expect(validator(''), l10n.validationRequired('email'));
+    expect(validator(''), l10n.validationRequired('Email'));
     expect(validator('x'), l10n.validationEmail);
   });
 

@@ -106,7 +106,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String validationRequired(String field) {
-    return 'Vui lòng nhập $field.';
+    return '$field không được để trống.';
   }
 
   @override

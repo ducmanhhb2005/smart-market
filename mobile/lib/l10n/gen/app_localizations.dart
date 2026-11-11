@@ -269,7 +269,7 @@ abstract class AppLocalizations {
   /// No description provided for @validationRequired.
   ///
   /// In vi, this message translates to:
-  /// **'Vui lòng nhập {field}.'**
+  /// **'{field} không được để trống.'**
   String validationRequired(String field);
 
   /// No description provided for @validationEmail.

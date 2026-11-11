@@ -105,7 +105,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String validationRequired(String field) {
-    return 'Please enter $field.';
+    return '$field is required.';
   }
 
   @override
