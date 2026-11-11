@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:smart_market/core/auth/auth_tokens.dart';
 import 'package:smart_market/core/auth/token_storage.dart';
+import 'package:smart_market/core/storage/key_value_store.dart';
 
 class _MockSecureStorage extends Mock implements FlutterSecureStorage {}
 
@@ -99,6 +100,44 @@ void main() {
     await storage.write(tokens);
 
     await storage.clear();
+
+    expect(await storage.read(), isNull);
+  });
+
+  test('tokens a failed delete left behind are not restored next launch, '
+      'and are deleted then', () async {
+    final markers = InMemoryKeyValueStore();
+    var deleteFails = true;
+    when(() => platform.delete(key: any(named: 'key')))
+        .thenAnswer((call) async {
+          if (deleteFails) throw PlatformException(code: 'KeystoreError');
+          keystore.remove(call.namedArguments[#key]! as String);
+        });
+    final firstLaunch = SecureTokenStorage(platform, markers);
+    await firstLaunch.write(tokens);
+    await firstLaunch.clear();
+    expect(keystore, isNotEmpty);
+
+    deleteFails = false;
+    final nextLaunch = SecureTokenStorage(platform, markers);
+
+    expect(await nextLaunch.read(), isNull);
+    expect(keystore, isEmpty);
+    // A new sign-in works normally afterwards.
+    await nextLaunch.write(tokens);
+    expect(await SecureTokenStorage(platform, markers).read(), tokens);
+  });
+
+  test('a failed write keeps memory and keystore in sync', () async {
+    when(
+      () => platform.write(
+        key: any(named: 'key'),
+        value: any(named: 'value'),
+      ),
+    ).thenThrow(PlatformException(code: 'KeystoreError'));
+    final storage = SecureTokenStorage(platform);
+
+    await expectLater(storage.write(tokens), throwsA(isA<PlatformException>()));
 
     expect(await storage.read(), isNull);
   });

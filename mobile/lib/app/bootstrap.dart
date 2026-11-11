@@ -2,8 +2,12 @@ import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:smart_market/app/app.dart';
+// The composition root wires auth internals the core/auth barrel keeps
+// private on purpose (storage, providers to override), so it imports them
+// directly (FS-4 deviation).
 import 'package:smart_market/core/auth/auth_providers.dart';
 import 'package:smart_market/core/auth/fresh_install.dart';
 import 'package:smart_market/core/auth/token_storage.dart';
@@ -35,7 +39,7 @@ Future<void> bootstrap() async {
   // Fake sessions don't survive a restart, so don't persist their tokens.
   final TokenStorage tokenStorage = config.useFakeApi
       ? InMemoryTokenStorage()
-      : SecureTokenStorage();
+      : SecureTokenStorage(const FlutterSecureStorage(), keyValueStore);
   await clearTokensOnFreshInstall(keyValueStore, tokenStorage);
   await initializeDateFormatting();
 

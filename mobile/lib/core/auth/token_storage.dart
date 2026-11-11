@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:smart_market/core/auth/auth_tokens.dart';
 import 'package:smart_market/core/logging/app_logger.dart';
+import 'package:smart_market/core/storage/key_value_store.dart';
 
 /// Where the session's tokens live. The only place tokens are persisted (SEC-1).
 abstract interface class TokenStorage {
@@ -20,14 +21,21 @@ abstract interface class TokenStorage {
 /// Keeps a copy in memory so the auth interceptor doesn't hit the keystore on
 /// every request.
 class SecureTokenStorage implements TokenStorage {
-  SecureTokenStorage([this._storage = const FlutterSecureStorage()]);
+  /// [markers] records a sign-out whose keystore delete failed, so the
+  /// tokens left behind are ignored (and deleted) on the next launch.
+  SecureTokenStorage([
+    this._storage = const FlutterSecureStorage(),
+    this._markers,
+  ]);
 
   /// Both tokens in one JSON value, written in one keystore call: a pair
   /// split across two keys could end half-rotated if the app is killed in
   /// between, and the next refresh would then trip reuse detection.
   static const _tokensKey = 'auth.tokens';
+  static const _signedOutKey = 'auth.signed_out_pending_delete';
 
   final FlutterSecureStorage _storage;
+  final KeyValueStore? _markers;
 
   // `null` = not loaded yet; `(null,)` = loaded, signed out.
   (AuthTokens?,)? _cache;
@@ -35,6 +43,13 @@ class SecureTokenStorage implements TokenStorage {
   @override
   Future<AuthTokens?> read() async {
     if (_cache case (final tokens,)) return tokens;
+
+    if (_markers?.getString(_signedOutKey) != null) {
+      // Signed out last time, but the keystore kept the tokens: never
+      // restore them, and retry the delete.
+      await clear();
+      return null;
+    }
 
     AuthTokens? tokens;
     try {
@@ -58,9 +73,11 @@ class SecureTokenStorage implements TokenStorage {
     return tokens;
   }
 
+  /// Persists first and updates the in-memory copy only on success, so
+  /// memory never holds tokens the keystore doesn't. Throws the
+  /// [PlatformException] when the keystore refuses the write.
   @override
   Future<void> write(AuthTokens tokens) async {
-    _cache = (tokens,);
     await _storage.write(
       key: _tokensKey,
       value: jsonEncode({
@@ -68,6 +85,8 @@ class SecureTokenStorage implements TokenStorage {
         'refreshToken': tokens.refreshToken,
       }),
     );
+    _cache = (tokens,);
+    await _markers?.remove(_signedOutKey);
   }
 
   @override
@@ -75,12 +94,14 @@ class SecureTokenStorage implements TokenStorage {
     _cache = (null,);
     try {
       await _storage.delete(key: _tokensKey);
+      await _markers?.remove(_signedOutKey);
     } on PlatformException catch (error, stackTrace) {
       AppLogger.error(
-        'Could not delete tokens.',
+        'Could not delete tokens; ignoring them until deleted.',
         error: error.code,
         stackTrace: stackTrace,
       );
+      await _markers?.setString(_signedOutKey, 'true');
     }
   }
 }
