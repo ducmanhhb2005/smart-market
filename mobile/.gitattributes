@@ -1,0 +1,5 @@
+# build_runner and gen-l10n write LF. Keep generated files LF on every OS so
+# the "generated code is up to date" check does not flag line endings.
+*.g.dart text eol=lf
+*.freezed.dart text eol=lf
+lib/l10n/gen/*.dart text eol=lf
