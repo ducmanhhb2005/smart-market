@@ -11,6 +11,8 @@ import 'package:smart_market/core/auth/session_controller.dart';
 import 'package:smart_market/features/auth/presentation/login_screen.dart';
 import 'package:smart_market/features/auth/presentation/register_screen.dart';
 import 'package:smart_market/features/home/presentation/home_screen.dart';
+import 'package:smart_market/features/profile/presentation/account_screen.dart';
+import 'package:smart_market/features/profile/presentation/edit_profile_screen.dart';
 import 'package:smart_market/l10n/gen/app_localizations.dart';
 
 /// The app router. Created once; it re-runs [sessionRedirect] whenever the
@@ -49,6 +51,18 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.home,
                 builder: (context, state) => const HomeScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'account',
+                    builder: (context, state) => const AccountScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'edit',
+                        builder: (context, state) => const EditProfileScreen(),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),

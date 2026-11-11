@@ -3,6 +3,8 @@ import 'package:smart_market/core/auth/account_api.dart';
 import 'package:smart_market/core/auth/auth_api.dart';
 import 'package:smart_market/core/auth/auth_dto.dart';
 import 'package:smart_market/core/network/http_client.dart';
+import 'package:smart_market/features/profile/dto.dart';
+import 'package:smart_market/features/profile/profile_api.dart';
 
 import '../../support/fake_http.dart';
 
@@ -95,5 +97,37 @@ void main() {
 
     expect(adapter.requests.single.method, 'POST');
     expect(adapter.requests.single.path, '/auth/logout');
+  });
+
+  test('profile get and patch', () async {
+    adapter.handler = (_) => jsonResponse({
+      'userId': 'u1',
+      'firstName': 'Anh',
+      'lastName': null,
+      'displayName': null,
+      'avatarUrl': null,
+      'phone': null,
+      'timezone': null,
+      'locale': null,
+      'dateOfBirth': '1999-06-15',
+      'createdAt': '2026-11-01T02:00:00.000Z',
+      'updatedAt': '2026-11-01T02:00:00.000Z',
+    });
+    final api = HttpProfileApi(client);
+
+    final profile = await api.getByUserId('u1');
+    await api.update('u1', const UpdateUserProfileRequest(firstName: 'Anh'));
+
+    expect(profile.dateOfBirth, '1999-06-15');
+    expect(adapter.requests.first.path, '/users/u1/profile');
+    expect(adapter.requests.last.method, 'PATCH');
+    // Cleared fields are sent as null so the backend clears them.
+    expect(adapter.requests.last.data, {
+      'firstName': 'Anh',
+      'lastName': null,
+      'displayName': null,
+      'phone': null,
+      'dateOfBirth': null,
+    });
   });
 }
