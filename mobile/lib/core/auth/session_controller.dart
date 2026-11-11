@@ -99,12 +99,17 @@ class SessionController extends AsyncNotifier<Session> {
     return account;
   }
 
+  /// How long logout waits for the backend to revoke the session before
+  /// signing out locally anyway (SEC-9).
+  static const revokeTimeout = Duration(seconds: 5);
+
   /// Signs out. Never throws: local tokens are cleared whatever happens to
-  /// the backend call, so the user is never stuck signed in.
+  /// the backend call, after at most [revokeTimeout], so the user is never
+  /// stuck signed in on a slow network.
   Future<void> logout() async {
     final storage = ref.read(tokenStorageProvider);
     try {
-      await ref.read(accountApiProvider).logout();
+      await ref.read(accountApiProvider).logout().timeout(revokeTimeout);
     } on Object catch (error) {
       AppLogger.debug('Logout request failed: ${error.runtimeType}');
     }

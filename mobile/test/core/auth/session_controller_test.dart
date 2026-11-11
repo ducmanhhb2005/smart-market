@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -115,6 +118,39 @@ void main() {
       throwsA(isA<NetworkException>()),
     );
     expect(await storage.read(), isNotNull);
+  });
+
+  test('logout signs out after revokeTimeout when the backend hangs '
+      '(SEC-9)', () {
+    fakeAsync((async) {
+      final api = _MockAccountApi();
+      when(api.getCurrentUser).thenAnswer(
+        (_) async => backend.me((await storage.read())!.accessToken),
+      );
+      when(api.logout).thenAnswer((_) => Completer<void>().future);
+      final c = container(extra: [api]);
+      c.read(sessionControllerProvider.future).ignore();
+      async.elapse(Duration.zero);
+      c.read(sessionControllerProvider.notifier).login(demo).ignore();
+      async.elapse(Duration.zero);
+      expect(c.read(sessionControllerProvider).value, isA<Authenticated>());
+
+      var signedOut = false;
+      c.read(sessionControllerProvider.notifier).logout().then((_) {
+        signedOut = true;
+      }).ignore();
+      async.elapse(
+        SessionController.revokeTimeout - const Duration(milliseconds: 1),
+      );
+      expect(signedOut, isFalse);
+
+      async.elapse(const Duration(milliseconds: 1));
+      expect(signedOut, isTrue);
+      expect(
+        c.read(sessionControllerProvider).value,
+        const Session.unauthenticated(),
+      );
+    });
   });
 
   // Any error, not only an ApiException: logout never leaves the user
