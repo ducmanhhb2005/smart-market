@@ -48,5 +48,6 @@ app.*.map.json
 .widget_preview/
 
 # Environment files (only the example is committed, see env/README.md)
-/env/*.json
+/env/*
 !/env/example.json
+!/env/README.md

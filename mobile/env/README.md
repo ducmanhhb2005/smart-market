@@ -9,7 +9,7 @@ cp env/example.json env/dev.json   # then edit env/dev.json
 flutter run --dart-define-from-file=env/dev.json
 ```
 
-Only `example.json` is committed. Every other file in this folder is git-ignored (GEN-7).
+Only `example.json` and this README are committed. Every other file in this folder (`dev.json`, `prod.env`...) is git-ignored (GEN-7).
 
 | Key | Meaning | Example | Required in release |
 |---|---|---|---|
