@@ -178,4 +178,34 @@ void main() {
       expect(expiredEvents, 0);
     },
   );
+
+  test(
+    'an unexpected refresh failure fails the request with its 401',
+    () async {
+      exchange = () => throw StateError('keystore refused the tokens');
+      adapter.handler = (_) =>
+          errorResponse(401, code: ApiErrorCodes.unauthorized);
+
+      await expectLater(
+        get('/users/me'),
+        throwsA(isA<UnauthorizedException>()),
+      );
+      expect(await storage.read(), initial);
+    },
+  );
+
+  test('a 401 for a request of a previous session is not replayed', () async {
+    // The request was sent with access-1; meanwhile the user signed out and
+    // someone signed in (not a rotation of access-1).
+    const otherSession = AuthTokens(accessToken: 'b-1', refreshToken: 'rb-1');
+    adapter.handler = (options) async {
+      await storage.write(otherSession);
+      return errorResponse(401, code: ApiErrorCodes.unauthorized);
+    };
+
+    await expectLater(get('/users/me'), throwsA(isA<UnauthorizedException>()));
+    expect(adapter.requests, hasLength(1));
+    expect(exchanges, 0);
+    expect(await storage.read(), otherSession);
+  });
 }

@@ -77,6 +77,10 @@ class AuthInterceptor extends Interceptor {
           type: DioExceptionType.unknown,
         ),
       );
+    } on Object {
+      // Anything else (e.g. the keystore refusing the rotated tokens) must
+      // not escape the interceptor: fail the request with its original 401.
+      handler.next(err);
     }
   }
 
