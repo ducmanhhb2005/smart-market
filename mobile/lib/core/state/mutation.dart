@@ -3,37 +3,30 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'mutation.freezed.dart';
 
 /// The state of a write (create, update, delete...) started from the UI.
-@immutable
-sealed class MutationState<T> {
-  const MutationState();
+/// Match on the subclasses: `MutationIdle()`, `MutationPending()`,
+/// `MutationSuccess(:final data)`, `MutationFailure(:final error)`.
+@freezed
+sealed class MutationState<T> with _$MutationState<T> {
+  /// Not started, or reset.
+  const factory MutationState.idle() = MutationIdle<T>;
+
+  /// Running. A second `run` while pending is ignored (no double submit).
+  const factory MutationState.pending() = MutationPending<T>;
+
+  const factory MutationState.success(T data) = MutationSuccess<T>;
+
+  /// [error] is usually an `ApiException`; show it with `errorMessageOf`.
+  const factory MutationState.failure(Object error, StackTrace stackTrace) =
+      MutationFailure<T>;
+
+  const MutationState._();
 
   bool get isPending => this is MutationPending<T>;
-}
-
-/// Not started, or reset.
-final class MutationIdle<T> extends MutationState<T> {
-  const MutationIdle();
-}
-
-/// Running. A second `run` while pending is ignored (no double submit).
-final class MutationPending<T> extends MutationState<T> {
-  const MutationPending();
-}
-
-final class MutationSuccess<T> extends MutationState<T> {
-  const MutationSuccess(this.data);
-
-  final T data;
-}
-
-final class MutationFailure<T> extends MutationState<T> {
-  const MutationFailure(this.error, this.stackTrace);
-
-  /// Usually an `ApiException`; show it with `errorMessageOf`.
-  final Object error;
-  final StackTrace stackTrace;
 }
 
 /// The write itself. Read dependencies with `ref.read`.

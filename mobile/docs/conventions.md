@@ -28,7 +28,7 @@ Rules for all code in `mobile/` (Flutter app). Every merge request diff is revie
 | DART-1 | MUST | No `dynamic` except at JSON boundaries (`fromJson`/`toJson`, `HttpClient`). Use `Object?` and narrow, or a proper type. |
 | DART-2 | MUST | No `// ignore:` / `// ignore_for_file:` without a comment on the same line explaining why. |
 | DART-3 | SHOULD | Avoid the null assertion operator (`!`) and `as` casts except at well-known boundaries (JSON decoding, generated code). Prefer pattern matching (`if (x case final y?)`, `switch`). |
-| DART-4 | MUST | Data classes (DTOs, states, params) are immutable and built with `freezed`. No mutable public fields. |
+| DART-4 | MUST | Data classes (DTOs, states, provider and family params, config) are immutable and built with `freezed`. No mutable public fields. Not data classes, so written by hand, with only final fields: exceptions, `ThemeExtension`s (Flutter defines their `copyWith`/`lerp`) and the option items a widget takes (`FilterOption`, `AppNavigationItem`). A data class written by hand anyway says why in a comment (e.g. `AuthTokens`, whose `toString` must hide the tokens). |
 | DART-5 | MUST | Closed sets of cases are `sealed` classes or enums and are handled with exhaustive `switch`, not `if`/`else` chains with a fallback (`switch (state) { MutationPending() => … }`). |
 | DART-6 | MUST | Generated files (`*.g.dart`, `*.freezed.dart`) are committed, never edited by hand, and regenerated in the same commit as the source change. |
 | DART-7 | SHOULD | Prefer `final` locals and `const` constructors/widgets wherever the analyzer allows. |
