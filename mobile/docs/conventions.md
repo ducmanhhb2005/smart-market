@@ -46,12 +46,14 @@ lib/
   main.dart               # calls bootstrap() only
   app/                    # bootstrap, root widget, router, global ProviderScope overrides
   core/                   # infrastructure reused everywhere: config, network, auth, state,
-                          # storage, connectivity, error, forms, format, permissions
+                          # storage, connectivity, error, forms, format, settings, logging
   ui/                     # design system: tokens, theme, generic widgets (no feature knowledge)
   features/<resource>/    # dto.dart, <resource>.dart (domain), <resource>_api.dart,
                           # <resource>_providers.dart, presentation/
+  l10n/                   # app_vi.arb (template) + app_en.arb; gen/ is generated (UI-3)
 test/                     # mirrors lib/ (lib/core/network/http_client.dart → test/core/network/http_client_test.dart)
 env/                      # example.json + README.md (real env files are git-ignored)
+assets/fonts/             # bundled Inter (OFL)
 ```
 
 | ID | Level | Rule |
@@ -82,33 +84,80 @@ State uses Riverpod 3 (`flutter_riverpod`), with providers written by hand (no `
 | STATE-13 | MUST | Retries are configured once on the `ProviderScope` (no retry for 4xx or auth errors). Don't add retry loops in providers or APIs. |
 | STATE-14 | MUST | Logging out or a session expiry clears every user-scoped state. Nothing from the previous user may stay readable. |
 
-Example providers:
+The building blocks live in `lib/core/state/` (`state.dart` barrel):
+
+| Need | Use |
+|---|---|
+| Read one value / one detail | `FutureProvider.autoDispose(.family)` + `ref.cancelToken()` |
+| Paged list | `paginatedProvider<T, Filter>(...)` + `PaginatedListView` |
+| Write | `mutationProvider<Arg, Result>(...)`, or `mutationFamilyProvider<Key, Arg, Result>(...)` for per-item writes |
+| Data of the family group | `ref.watch(activeGroupIdProvider)` |
+| Refetch when the app returns / the network is back | `ref.refetchOnResume()` |
+| Reference data (categories, units) | `ref.cacheFor(const Duration(minutes: 30))` |
+| Data of the signed-in user | `ref.watch(currentUserIdProvider)` |
+
+Example providers, in `features/foods/food_providers.dart`:
 
 ```dart
-// lib/features/foods/food_providers.dart
-final foodListProvider = FutureProvider.autoDispose
-    .family<Page<FoodResponse>, ListFoodsParams>((ref, params) {
-  final groupId = ref.watch(activeGroupIdProvider);
-  return ref.watch(foodApiProvider).list(groupId, params, cancelToken: ref.cancelToken());
-});
-
 final foodDetailProvider = FutureProvider.autoDispose.family<FoodResponse, String>((ref, id) {
+  ref.refetchOnResume();
   return ref.watch(foodApiProvider).getById(id, cancelToken: ref.cancelToken());
 });
-```
 
-Usage in a widget:
+final foodPagesProvider = paginatedProvider<FoodResponse, FoodFilter>((ref, filter) {
+  ref.refetchOnResume();
+  final api = ref.watch(foodApiProvider);
+  final groupId = ref.watch(activeGroupIdProvider);
+  return (request, cancelToken) =>
+      api.list(groupId, filter, request, cancelToken: cancelToken);
+});
 
-```dart
-final foods = ref.watch(foodListProvider(const ListFoodsParams()));
-return AsyncValueView(
-  value: foods,
-  onRetry: () => ref.invalidate(foodListProvider),
-  data: (page) => FoodListBody(page: page),
+final createFoodMutation = mutationProvider<CreateFoodRequest, FoodResponse>(
+  (ref, dto) => ref.read(foodApiProvider).create(ref.read(activeGroupIdProvider), dto),
+  invalidates: () => [foodPagesProvider],
+);
+
+// Optimistic, one state per item so several items can be toggled at once.
+final markEatenMutation = mutationFamilyProvider<String, bool, FoodResponse>(
+  (ref, id, eaten) => ref.read(foodApiProvider).markEaten(id, eaten),
+  optimistic: (ref, id, eaten) => ref
+      .read(foodPagesProvider(const FoodFilter()).notifier)
+      .updateItems((items) => [for (final f in items) f.id == id ? f.copyWith(eaten: eaten) : f]),
+  invalidates: (id) => [foodPagesProvider, foodDetailProvider(id)],
 );
 ```
 
-The `MutationController` and `PaginatedController` examples are added here by the MR that introduces them in `core/state/`.
+Usage in widgets:
+
+```dart
+// Read
+AsyncValueView(
+  value: ref.watch(foodDetailProvider(id)),
+  onRetry: () => ref.invalidate(foodDetailProvider(id)),
+  data: (food) => FoodDetailBody(food: food),
+);
+
+// Paged list: pull-to-refresh, infinite scroll, empty/error states included
+PaginatedListView(
+  provider: foodPagesProvider(filter),
+  itemBuilder: (context, food) => FoodCard(food: food),
+);
+
+// Write: pending state on the button, UI reaction at the call site
+AppButton(
+  label: l10n.save,
+  isLoading: ref.watch(createFoodMutation).isPending,
+  onPressed: () async {
+    final result = await ref.read(createFoodMutation.notifier).run(dto);
+    if (!context.mounted) return;
+    switch (result) {
+      case MutationSuccess(): context.pop();
+      case MutationFailure(:final error): showAppToast(context, errorMessageOf(error, l10n), isError: true);
+      case MutationIdle() || MutationPending(): break;
+    }
+  },
+);
+```
 
 ## 5. HTTP (HTTP)
 
@@ -118,9 +167,9 @@ The `MutationController` and `PaginatedController` examples are added here by th
 | HTTP-2 | MUST | Each resource has one API: an `abstract interface class FoodApi` in `features/foods/food_api.dart` with an HTTP implementation (`HttpFoodApi`) that receives `HttpClient` through its constructor. A `foodApiProvider` exposes it. Other code depends on the interface through the provider, never `HttpFoodApi(...)` directly. |
 | HTTP-3 | MUST | Each API method takes the request DTO as a typed parameter and returns the typed response DTO (`Future<FoodResponse> create(CreateFoodRequest dto)`). `Future<void>` for responses with no body. |
 | HTTP-4 | MUST | Query strings are passed as `params`, not built into the path by hand. |
-| HTTP-5 | MUST | `HttpClient` throws only `ApiException` subclasses from `core/network/` (`BadRequestException`, `UnauthorizedException`, `ForbiddenException`, `NotFoundException`, `ConflictException`, `ServerException`, `NetworkException`, `TimeoutException`, `CancelledException`, `InvalidResponseException`). Each carries `statusCode`, `code` and `message` from the backend body. Handle a case with a pattern (`on NotFoundException`) or by `code`, not by comparing raw status numbers. Don't parse error bodies outside `core/network/`. |
+| HTTP-5 | MUST | `HttpClient` throws only `ApiException` subclasses from `core/network/` (`BadRequestException`, `UnauthorizedException`, `ForbiddenException`, `NotFoundException`, `ConflictException`, `ServerException`, `UnexpectedStatusException`, `NetworkException`, `RequestTimeoutException`, `CancelledException`, `InvalidResponseException`). Each carries `statusCode`, `code` and `message` from the backend body. Handle a case with a pattern (`on NotFoundException`) or by `code`, not by comparing raw status numbers. Don't parse error bodies outside `core/network/`. |
 | HTTP-6 | MUST | Cross-cutting HTTP behavior (base URL, auth header, token refresh, error mapping, logging) lives in `HttpClient` and its interceptors, not in API classes or callers. |
-| HTTP-7 | MUST | DTOs are `freezed` classes with `json_serializable` in `features/<resource>/dto.dart`, named `<Action><Resource>Request` for request bodies, `<Resource>Response` for responses, and `List<Resource>Params` for query params. Field names match the backend contract exactly. Paged responses use `Page<T>` from `core/network/`. |
+| HTTP-7 | MUST | DTOs are `freezed` classes with `json_serializable` in `features/<resource>/dto.dart`, named `<Action><Resource>Request` for request bodies, `<Resource>Response` for responses, and `<Resource>Filter` for list query params (paging comes separately as `PageRequest`). Field names match the backend contract exactly. Paged responses use `Paginated<T>` from `core/network/` and take a `PageRequest`. |
 | HTTP-8 | MUST | Request DTOs contain only fields the backend accepts: the API validates with `forbidNonWhitelisted`, so an extra field is a 400. Optional fields that are null are omitted (`includeIfNull: false`), not sent as `null`, unless the backend contract says null clears the value. |
 | HTTP-9 | SHOULD | API method names describe the action, not the HTTP verb: `list`, `getById`, `create`, `update`, `remove`, then verb-first names for other endpoints (`markPurchased`, `assignItem`). |
 | HTTP-10 | MUST | API classes are stateless: the only field is the injected `HttpClient`. No caches, tokens or user data in fields. |
@@ -131,7 +180,7 @@ Example API:
 ```dart
 // lib/features/foods/food_api.dart
 abstract interface class FoodApi {
-  Future<Page<FoodResponse>> list(String groupId, ListFoodsParams params, {CancelToken? cancelToken});
+  Future<Paginated<FoodResponse>> list(String groupId, FoodFilter filter, PageRequest page, {CancelToken? cancelToken});
   Future<FoodResponse> getById(String id, {CancelToken? cancelToken});
   Future<FoodResponse> create(String groupId, CreateFoodRequest dto);
   Future<FoodResponse> update(String id, UpdateFoodRequest dto);
@@ -144,12 +193,12 @@ class HttpFoodApi implements FoodApi {
   final HttpClient _http;
 
   @override
-  Future<Page<FoodResponse>> list(String groupId, ListFoodsParams params, {CancelToken? cancelToken}) {
+  Future<Paginated<FoodResponse>> list(String groupId, FoodFilter filter, PageRequest page, {CancelToken? cancelToken}) {
     return _http.get(
       '/groups/$groupId/foods',
-      params: params.toJson(),
+      params: {...filter.toJson(), ...page.toJson()},
       cancelToken: cancelToken,
-      decode: (json) => Page.fromJson(json, FoodResponse.fromJson),
+      decode: Paginated.decoder(FoodResponse.fromJson),
     );
   }
 
@@ -227,6 +276,19 @@ Tests use `flutter_test` and `mocktail` (`flutter test`, `flutter test --coverag
 
 ---
 
+## Adding a feature
+
+`features/profile/` is the reference slice; copy its shape.
+
+1. `dto.dart`: request/response DTOs from the backend controller and DTO files (HTTP-7, HTTP-8). Run `dart run build_runner build`.
+2. `<resource>.dart`: pure display/validation rules over the DTOs, with unit tests (DOMAIN-1, TEST-2).
+3. `<resource>_api.dart`: the interface, `Http<Resource>Api`, a `Fake<Resource>Api` when the endpoint isn't live yet, and `<resource>ApiProvider` choosing between them (HTTP-2, HTTP-11).
+4. `<resource>_providers.dart`: query providers, paged lists and mutations with their `invalidates` (STATE-2..7). Group data watches `activeGroupIdProvider`.
+5. `presentation/`: screens built from `lib/ui/` widgets; strings in `lib/l10n/app_vi.arb` + `app_en.arb` (UI-1, UI-3).
+6. Routes in `lib/app/router/` (UI-9). Replace the tab's `ComingSoonScreen` when the feature owns a tab.
+
+---
+
 ## Review configuration
 
 Read by the `/review-mr` skill. The skill holds the scoring and verdict rules shared by every service; this section holds what is specific to `mobile/`.
@@ -237,7 +299,7 @@ Read by the `/review-mr` skill. The skill holds the scoring and verdict rules sh
 |---|---|---|
 | Install | `flutter pub get` | Always |
 | Format | `dart format --output=none --set-exit-if-changed lib test` | Always |
-| Generated code | `dart run build_runner build --delete-conflicting-outputs`, then `git status --porcelain -- lib test` must be empty | When `build_runner` is in `pubspec.yaml` |
+| Generated code | `dart run build_runner build`, then `git status --porcelain -- lib test` must be empty | When `build_runner` is in `pubspec.yaml` |
 | Analyze | `flutter analyze` | Always |
 | Tests | `flutter test` | Always |
 | Coverage | `flutter test --coverage` | Always; report coverage of the changed files from `coverage/lcov.info` |
