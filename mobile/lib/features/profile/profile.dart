@@ -1,4 +1,7 @@
-import 'package:smart_market/core/auth/auth.dart';
+// Not the core/auth barrel: it exports providers and APIs, and domain code
+// stays free of Riverpod and API classes (DOMAIN-2).
+import 'package:smart_market/core/auth/auth_dto.dart';
+import 'package:smart_market/core/auth/user_display.dart';
 import 'package:smart_market/features/profile/dto.dart';
 
 // Profile display rules (DOMAIN-1). Pure functions over the DTOs.
