@@ -62,7 +62,8 @@ class PageHeader extends StatelessWidget {
   }
 }
 
-/// The Figma back button: a 44×44 surface square with a chevron.
+/// The Figma back button: a surface square with a chevron, at the minimum
+/// tap target size (48×48, UI-8). Announced as a "Quay lại" button.
 class AppBackButton extends StatelessWidget {
   const AppBackButton({super.key, this.onPressed});
 
@@ -71,18 +72,29 @@ class AppBackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Material(
-      color: colors.surface,
-      borderRadius: AppRadius.controlBorder,
-      child: InkWell(
-        borderRadius: AppRadius.controlBorder,
-        onTap: onPressed ?? () => Navigator.of(context).maybePop(),
-        child: SizedBox.square(
-          dimension: AppSizes.minTapTarget,
-          child: Icon(
-            Icons.chevron_left_rounded,
-            color: colors.textPrimary,
-            semanticLabel: AppLocalizations.of(context).actionBack,
+    final label = AppLocalizations.of(context).actionBack;
+    final onTap = onPressed ?? () => Navigator.of(context).maybePop();
+    // One semantics node: a button labelled "Quay lại" that taps.
+    return Semantics(
+      button: true,
+      label: label,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: label,
+        child: Material(
+          color: colors.surface,
+          borderRadius: AppRadius.controlBorder,
+          child: InkWell(
+            borderRadius: AppRadius.controlBorder,
+            onTap: onTap,
+            child: SizedBox.square(
+              dimension: AppSizes.minTapTarget,
+              child: Icon(
+                Icons.chevron_left_rounded,
+                color: colors.textPrimary,
+              ),
+            ),
           ),
         ),
       ),

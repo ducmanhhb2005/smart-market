@@ -103,7 +103,15 @@ class _FeatureCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Icon(icon, color: context.colors.primary, size: AppSizes.cardIcon),
-          Text(label, style: Theme.of(context).textTheme.titleSmall),
+          // Large text sizes: ellipsize instead of overflowing the fixed-ratio card.
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
         ],
       ),
     );

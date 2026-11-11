@@ -16,18 +16,21 @@ class SplashScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const AppLogo(),
-            if (session.error case final error?)
-              ErrorView(
-                message: l10n.authRestoreFailed(errorMessageOf(error, l10n)),
-                onRetry: () => ref.invalidate(sessionControllerProvider),
-              )
-            else
-              const LoadingView(),
-          ],
+        // Scrolls when the error doesn't fit (landscape, large text).
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const AppLogo(),
+              if (session.error case final error?)
+                ErrorView(
+                  message: l10n.authRestoreFailed(errorMessageOf(error, l10n)),
+                  onRetry: () => ref.invalidate(sessionControllerProvider),
+                )
+              else
+                const LoadingView(),
+            ],
+          ),
         ),
       ),
     );
