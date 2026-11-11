@@ -180,6 +180,27 @@ void main() {
       expect(current().total, 45);
     });
 
+    test('an update during a refresh does not let loadMore append onto the '
+        'refreshed list', () async {
+      await firstPage();
+      await notifier().loadMore();
+      _gate = Completer<void>();
+      _requests.clear();
+
+      final refreshing = container.refresh(_itemsProvider('all').future);
+      notifier().updateWhere((i) => i == 'item-1', done);
+      final more = notifier().loadMore();
+      _gate!.complete();
+      await more;
+      await refreshing;
+      await Future<void>.delayed(Duration.zero);
+
+      // No page 3 fetched for the old list; the refresh's page 1 wins.
+      expect(_requests.map((r) => r.$2), [1]);
+      expect(current().items, _all.take(20));
+      expect(current().page, 1);
+    });
+
     test('an update during loadMore survives, and its undo keeps the new '
         'page', () async {
       await firstPage();

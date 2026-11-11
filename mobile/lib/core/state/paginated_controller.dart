@@ -50,20 +50,30 @@ abstract class PaginatedController<T> extends AsyncNotifier<PaginatedState<T>> {
   final Set<CancelToken> _inFlight = {};
   int _generation = 0;
 
+  /// True while `build` fetches page 1. `state.isLoading` can't tell: an
+  /// optimistic update during a refresh replaces the loading state with
+  /// data, while the refresh still runs and will replace the list.
+  bool _loadingFirstPage = false;
+
   @override
   Future<PaginatedState<T>> build() async {
     // Results of a loadMore started before this rebuild are dropped.
-    _generation++;
+    final generation = ++_generation;
     ref.onDispose(_cancelInFlight);
     _fetch = fetcher();
 
-    final first = await _fetchPage(1);
-    return PaginatedState(
-      items: first.items,
-      page: first.page,
-      totalPages: first.totalPages,
-      total: first.total,
-    );
+    _loadingFirstPage = true;
+    try {
+      final first = await _fetchPage(1);
+      return PaginatedState(
+        items: first.items,
+        page: first.page,
+        totalPages: first.totalPages,
+        total: first.total,
+      );
+    } finally {
+      if (generation == _generation) _loadingFirstPage = false;
+    }
   }
 
   /// Loads the next page. Ignored while loading, refreshing, or at the end.
@@ -72,6 +82,7 @@ abstract class PaginatedController<T> extends AsyncNotifier<PaginatedState<T>> {
     final current = state.value;
     if (current == null ||
         state.isLoading ||
+        _loadingFirstPage ||
         current.isLoadingMore ||
         !current.hasMore) {
       return;
@@ -86,7 +97,8 @@ abstract class PaginatedController<T> extends AsyncNotifier<PaginatedState<T>> {
       // Build on the latest state: optimistic updates may have changed the
       // items while the page was loading.
       final latest = _stateIfStill(generation);
-      if (latest == null) return;
+      // Only append right after the page it continues.
+      if (latest == null || latest.page != current.page) return;
       state = AsyncData(
         latest.copyWith(
           items: [...latest.items, ...next.items],
