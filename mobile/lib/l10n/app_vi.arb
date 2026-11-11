@@ -85,6 +85,7 @@
   "authHaveAccount": "Đã có tài khoản? Đăng nhập",
   "authSessionExpired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
   "authRestoreFailed": "Không khôi phục được phiên đăng nhập.",
+  "authRegisteredPending": "Đã tạo tài khoản. Vui lòng xác thực email rồi đăng nhập.",
   "authFakeApiHint": "Chế độ dữ liệu thử: {email} / {password}",
   "@authFakeApiHint": {
     "placeholders": { "email": { "type": "String" }, "password": { "type": "String" } }

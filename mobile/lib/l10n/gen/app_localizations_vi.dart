@@ -206,6 +206,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get authRestoreFailed => 'Không khôi phục được phiên đăng nhập.';
 
   @override
+  String get authRegisteredPending =>
+      'Đã tạo tài khoản. Vui lòng xác thực email rồi đăng nhập.';
+
+  @override
   String authFakeApiHint(String email, String password) {
     return 'Chế độ dữ liệu thử: $email / $password';
   }

@@ -8,8 +8,8 @@ final loginMutation = mutationProvider<LoginRequest, void>(
   name: 'loginMutation',
 );
 
-/// Creates the account and signs in with it.
-final registerMutation = mutationProvider<RegisterRequest, void>(
+/// Creates the account; signs in unless it waits for email verification.
+final registerMutation = mutationProvider<RegisterRequest, RegisterResponse>(
   (ref, dto) => ref.read(sessionControllerProvider.notifier).register(dto),
   name: 'registerMutation',
 );

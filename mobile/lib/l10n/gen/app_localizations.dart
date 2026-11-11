@@ -446,6 +446,12 @@ abstract class AppLocalizations {
   /// **'Không khôi phục được phiên đăng nhập.'**
   String get authRestoreFailed;
 
+  /// No description provided for @authRegisteredPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tạo tài khoản. Vui lòng xác thực email rồi đăng nhập.'**
+  String get authRegisteredPending;
+
   /// No description provided for @authFakeApiHint.
   ///
   /// In vi, this message translates to:

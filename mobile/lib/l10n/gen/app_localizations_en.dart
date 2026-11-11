@@ -206,6 +206,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authRestoreFailed => 'Couldn\'t restore your session.';
 
   @override
+  String get authRegisteredPending =>
+      'Account created. Verify your email, then sign in.';
+
+  @override
   String authFakeApiHint(String email, String password) {
     return 'Demo data mode: $email / $password';
   }

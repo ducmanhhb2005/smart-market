@@ -5,7 +5,15 @@ import 'package:smart_market/core/network/api_exception.dart';
 /// and [FakeAccountApi]. Mirrors the real contract, including refresh token
 /// rotation and reuse detection, so session handling can be exercised offline.
 class FakeAuthBackend {
-  FakeAuthBackend({this._latency = const Duration(milliseconds: 300)});
+  FakeAuthBackend({
+    this._latency = const Duration(milliseconds: 300),
+    this.registerAsPending = false,
+  });
+
+  /// Create new accounts as `pending`, like the real backend until email
+  /// verification exists: they can't sign in. Off by default so the fake
+  /// sign-up flow can be clicked through.
+  final bool registerAsPending;
 
   /// A backend with one account: `demo@smartmarket.vn` / `password123`.
   factory FakeAuthBackend.seeded({
@@ -28,7 +36,9 @@ class FakeAuthBackend {
   Future<AuthTokenResponse> login(String email, String password) async {
     await _delay();
     final account = _accounts[email.toLowerCase()];
-    if (account == null || account.password != password) {
+    if (account == null ||
+        account.password != password ||
+        account.user.status != 'active') {
       throw const UnauthorizedException(
         code: ApiErrorCodes.invalidCredentials,
         message: 'Invalid email or password',
@@ -49,7 +59,12 @@ class FakeAuthBackend {
         message: 'Email already exists',
       );
     }
-    final user = _addUser(email, password, username);
+    final user = _addUser(
+      email,
+      password,
+      username,
+      status: registerAsPending ? 'pending' : 'active',
+    );
     return RegisterResponse(
       id: user.id,
       email: user.email,
@@ -119,14 +134,19 @@ class FakeAuthBackend {
     );
   }
 
-  UserResponse _addUser(String email, String password, String? username) {
+  UserResponse _addUser(
+    String email,
+    String password,
+    String? username, {
+    String status = 'active',
+  }) {
     final now = DateTime.now().toUtc();
     final user = UserResponse(
       id: 'user-${_accounts.length + 1}',
       email: email.toLowerCase(),
       username: username,
-      status: 'active',
-      emailVerified: true,
+      status: status,
+      emailVerified: status == 'active',
       createdAt: now,
       updatedAt: now,
     );

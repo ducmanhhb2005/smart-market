@@ -174,4 +174,23 @@ void main() {
       ),
     );
   });
+
+  test('a pending account (email not verified) stays signed out', () async {
+    backend = FakeAuthBackend(latency: Duration.zero, registerAsPending: true);
+    final c = container();
+    await c.read(sessionControllerProvider.future);
+
+    final account = await c
+        .read(sessionControllerProvider.notifier)
+        .register(
+          const RegisterRequest(
+            email: 'pending@family.vn',
+            password: 'password123',
+          ),
+        );
+
+    expect(account.status, 'pending');
+    expect(c.read(sessionControllerProvider).value, isA<Unauthenticated>());
+    expect(await storage.read(), isNull);
+  });
 }

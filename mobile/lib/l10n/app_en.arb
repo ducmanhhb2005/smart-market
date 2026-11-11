@@ -64,6 +64,7 @@
   "authHaveAccount": "Already have an account? Sign in",
   "authSessionExpired": "Your session has expired. Please sign in again.",
   "authRestoreFailed": "Couldn't restore your session.",
+  "authRegisteredPending": "Account created. Verify your email, then sign in.",
   "authFakeApiHint": "Demo data mode: {email} / {password}",
 
   "homeGreeting": "Hello, {name}",

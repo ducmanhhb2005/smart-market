@@ -7,6 +7,7 @@ import 'package:smart_market/core/auth/auth_events.dart';
 import 'package:smart_market/core/auth/auth_providers.dart';
 import 'package:smart_market/core/auth/auth_tokens.dart';
 import 'package:smart_market/core/auth/session.dart';
+import 'package:smart_market/core/auth/user_display.dart';
 import 'package:smart_market/core/config/app_config.dart';
 import 'package:smart_market/core/logging/app_logger.dart';
 import 'package:smart_market/core/network/api_exception.dart';
@@ -85,10 +86,17 @@ class SessionController extends AsyncNotifier<Session> {
     if (ref.mounted) state = AsyncData(Session.authenticated(user));
   }
 
-  /// Creates the account, then signs in with it.
-  Future<void> register(RegisterRequest dto) async {
-    await ref.read(authApiProvider).register(dto);
-    await login(LoginRequest(email: dto.email, password: dto.password));
+  /// Creates the account and signs in when the backend allows it.
+  ///
+  /// The backend creates accounts as `pending` and refuses to sign them in
+  /// until the email is verified, so a pending account stays signed out;
+  /// check [RegisterResponse.status] (see [isPendingVerification]).
+  Future<RegisterResponse> register(RegisterRequest dto) async {
+    final account = await ref.read(authApiProvider).register(dto);
+    if (!isPendingVerification(account.status)) {
+      await login(LoginRequest(email: dto.email, password: dto.password));
+    }
+    return account;
   }
 
   /// Signs out. Local tokens are cleared even when the backend call fails, so

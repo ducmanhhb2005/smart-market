@@ -40,7 +40,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final username = _username.text.trim();
-    await ref
+    final l10n = AppLocalizations.of(context);
+    final result = await ref
         .read(registerMutation.notifier)
         .run(
           RegisterRequest(
@@ -49,6 +50,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             username: username.isEmpty ? null : username,
           ),
         );
+    // An active account is signed in and the router leaves this screen; a
+    // pending one must verify the email first.
+    if (result case MutationSuccess(:final data)
+        when isPendingVerification(data.status) && mounted) {
+      showAppToast(context, l10n.authRegisteredPending);
+      context.go(AppRoutes.login);
+    }
   }
 
   @override
