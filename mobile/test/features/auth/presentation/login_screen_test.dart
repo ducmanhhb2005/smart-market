@@ -7,7 +7,7 @@ import 'package:smart_market/core/auth/session_controller.dart';
 import 'package:smart_market/features/auth/presentation/login_screen.dart';
 import 'package:smart_market/l10n/gen/app_localizations.dart';
 
-import '../../support/test_app.dart';
+import '../../../support/test_app.dart';
 
 void main() {
   late AppLocalizations l10n;
