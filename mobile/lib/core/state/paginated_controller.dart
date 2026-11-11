@@ -177,11 +177,16 @@ abstract class PaginatedController<T> extends AsyncNotifier<PaginatedState<T>> {
     if (originals.isEmpty) return _noUndo;
     state = AsyncData(current.copyWith(items: items));
 
-    return _undo(
-      (latest) => latest.copyWith(
+    return _undo((latest) {
+      // Another update replaced one of these items meanwhile (by identity,
+      // it's no longer on the list): its version builds on this rejected
+      // change, so reverting here can't remove it. Resync instead.
+      final onList = Set<T>.identity()..addAll(latest.items);
+      if (!originals.keys.every(onList.contains)) return null;
+      return latest.copyWith(
         items: [for (final item in latest.items) originals[item] ?? item],
-      ),
-    );
+      );
+    });
   }
 
   /// Optimistically removes the loaded items matching [where]. Returns the
@@ -223,15 +228,22 @@ abstract class PaginatedController<T> extends AsyncNotifier<PaginatedState<T>> {
   /// refetched (or disposed) since. That includes a refresh already running
   /// when the change was made: its page 1 replaces the list when it lands,
   /// so the change is gone and reverting it would duplicate items.
+  ///
+  /// [revert] returns null when it can't restore the list cleanly (another
+  /// optimistic update replaced the same item since); the list then
+  /// refetches, so a rejected change never stays on screen as if saved.
   VoidCallback _undo(
-    PaginatedState<T> Function(PaginatedState<T> latest) revert,
+    PaginatedState<T>? Function(PaginatedState<T> latest) revert,
   ) {
     final generation = _generation;
     final listVersion = _listVersion;
     return () {
       final latest = _stateIfStill(generation);
-      if (latest != null && listVersion == _listVersion) {
-        state = AsyncData(revert(latest));
+      if (latest == null || listVersion != _listVersion) return;
+      if (revert(latest) case final reverted?) {
+        state = AsyncData(reverted);
+      } else {
+        ref.invalidateSelf();
       }
     };
   }

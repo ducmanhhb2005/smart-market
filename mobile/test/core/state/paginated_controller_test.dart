@@ -203,6 +203,40 @@ void main() {
       expect(current().items.take(2), ['item-1', 'item-2']);
     });
 
+    group('two updates stacked on the same item', () {
+      String starred(String item) => '$item *';
+
+      test('the later undo first: each reverts its own change', () async {
+        await firstPage();
+        final undoA = notifier().updateWhere((i) => i == 'item-1', done);
+        final undoB = notifier().updateWhere(
+          (i) => i.startsWith('item-1 '),
+          starred,
+        );
+        expect(current().items.first, 'item-1 done *');
+
+        undoB();
+        expect(current().items.first, 'item-1 done');
+        undoA();
+        expect(current().items.first, 'item-1');
+      });
+
+      test('the earlier undo first: the list resyncs instead of keeping '
+          'the rejected change', () async {
+        await firstPage();
+        final undoA = notifier().updateWhere((i) => i == 'item-1', done);
+        notifier().updateWhere((i) => i.startsWith('item-1 '), starred);
+        _requests.clear();
+
+        // A was rejected, but 'item-1 done *' carries A's change.
+        undoA();
+        await container.read(_itemsProvider('all').future);
+
+        expect(_requests, [('all', 1)]);
+        expect(current().items.first, 'item-1');
+      });
+    });
+
     test('undo after a refetch keeps the server data', () async {
       await firstPage();
       final undo = notifier().updateWhere((i) => i == 'item-1', done);
