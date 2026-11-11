@@ -7,7 +7,7 @@ import 'package:smart_market/core/auth/fake_auth_backend.dart';
 import 'package:smart_market/core/config/app_config.dart';
 import 'package:smart_market/core/error/error_message.dart';
 import 'package:smart_market/core/forms/validators.dart';
-import 'package:smart_market/core/state/mutation.dart';
+import 'package:smart_market/core/state/state.dart';
 import 'package:smart_market/features/auth/auth_providers.dart';
 import 'package:smart_market/l10n/gen/app_localizations.dart';
 import 'package:smart_market/ui/ui.dart';

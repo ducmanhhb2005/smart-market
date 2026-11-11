@@ -1,5 +1,4 @@
-import 'package:smart_market/core/auth/auth_dto.dart';
-import 'package:smart_market/core/auth/user_display.dart';
+import 'package:smart_market/core/auth/auth.dart';
 import 'package:smart_market/features/profile/dto.dart';
 
 // Profile display rules (DOMAIN-1). Pure functions over the DTOs.

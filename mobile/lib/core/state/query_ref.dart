@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:smart_market/core/network/network.dart';
 import 'package:smart_market/core/state/refresh_signal.dart';
 
 /// Helpers for query providers (STATE-2..STATE-11).

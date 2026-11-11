@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:smart_market/core/connectivity/connectivity.dart';
-import 'package:smart_market/core/state/refresh_signal.dart';
+import 'package:smart_market/core/state/state.dart';
 
 /// Forwards app lifecycle and connectivity changes to [RefreshSignal], so
 /// query providers using `ref.refetchOnResume()` refetch stale data.

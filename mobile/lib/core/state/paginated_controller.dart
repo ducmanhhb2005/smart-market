@@ -1,9 +1,8 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:smart_market/core/network/paginated.dart';
+import 'package:smart_market/core/network/network.dart';
 
 part 'paginated_controller.freezed.dart';
 

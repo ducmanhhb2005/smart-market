@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_market/l10n/gen/app_localizations.dart';
-import 'package:smart_market/ui/widgets/app_navigation_bar.dart';
-import 'package:smart_market/ui/widgets/offline_banner.dart';
+import 'package:smart_market/ui/ui.dart';
 
 /// The signed-in layout: the current tab, the offline banner and the bottom
 /// navigation. Each tab keeps its own navigation stack.

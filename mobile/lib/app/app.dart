@@ -4,7 +4,7 @@ import 'package:smart_market/app/app_state_sync.dart';
 import 'package:smart_market/app/router/app_router.dart';
 import 'package:smart_market/core/settings/app_settings.dart';
 import 'package:smart_market/l10n/gen/app_localizations.dart';
-import 'package:smart_market/ui/theme/app_theme.dart';
+import 'package:smart_market/ui/ui.dart';
 
 /// The root widget: theme, localization and router.
 class App extends ConsumerWidget {

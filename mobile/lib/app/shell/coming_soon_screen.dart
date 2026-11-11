@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:smart_market/l10n/gen/app_localizations.dart';
-import 'package:smart_market/ui/widgets/page_header.dart';
-import 'package:smart_market/ui/widgets/state_views.dart';
+import 'package:smart_market/ui/ui.dart';
 
 /// Placeholder for a tab whose feature isn't built yet.
 class ComingSoonScreen extends StatelessWidget {

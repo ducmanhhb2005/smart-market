@@ -1,6 +1,5 @@
-import 'package:smart_market/core/auth/auth_dto.dart';
-import 'package:smart_market/core/auth/session_controller.dart';
-import 'package:smart_market/core/state/mutation.dart';
+import 'package:smart_market/core/auth/auth.dart';
+import 'package:smart_market/core/state/state.dart';
 
 /// Signs in. On success the router leaves the login screen by itself.
 final loginMutation = mutationProvider<LoginRequest, void>(

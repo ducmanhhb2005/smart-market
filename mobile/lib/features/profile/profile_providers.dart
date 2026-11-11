@@ -1,8 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:smart_market/core/auth/session_controller.dart';
-import 'package:smart_market/core/network/api_exception.dart';
-import 'package:smart_market/core/state/mutation.dart';
-import 'package:smart_market/core/state/query_ref.dart';
+import 'package:smart_market/core/auth/auth.dart';
+import 'package:smart_market/core/network/network.dart';
+import 'package:smart_market/core/state/state.dart';
 import 'package:smart_market/features/profile/dto.dart';
 import 'package:smart_market/features/profile/profile_api.dart';
 

@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:smart_market/app/router/routes.dart';
-import 'package:smart_market/core/auth/session.dart';
+import 'package:smart_market/core/auth/auth.dart';
 
 /// Where the router should send the user for [session], or null to stay on
 /// [location]. Pure, so the rules are unit tested.
