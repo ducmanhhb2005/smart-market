@@ -1,0 +1,113 @@
+{
+  "@@locale": "vi",
+  "appTitle": "Đi chợ thông minh",
+  "appTagline": "Mua đúng thứ cần · Ăn ngon · Tiết kiệm",
+
+  "actionRetry": "Thử lại",
+  "actionCancel": "Huỷ",
+  "actionConfirm": "Xác nhận",
+  "actionDelete": "Xoá",
+  "actionSave": "Lưu thay đổi",
+  "actionBack": "Quay lại",
+  "actionLoadMore": "Tải thêm",
+
+  "stateEmpty": "Chưa có dữ liệu",
+  "stateLoadMoreFailed": "Không tải được thêm",
+  "offlineBanner": "Mất kết nối mạng. Dữ liệu có thể chưa mới nhất.",
+  "confirmDeleteTitle": "Xoá {item}?",
+  "@confirmDeleteTitle": {
+    "placeholders": { "item": { "type": "String" } }
+  },
+  "confirmDeleteMessage": "Thao tác này không thể hoàn tác.",
+
+  "errorNetwork": "Không có kết nối mạng. Kiểm tra kết nối rồi thử lại.",
+  "errorTimeout": "Máy chủ phản hồi quá lâu. Vui lòng thử lại.",
+  "errorInvalidCredentials": "Email hoặc mật khẩu không đúng.",
+  "errorSessionExpired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+  "errorForbidden": "Bạn không có quyền thực hiện thao tác này.",
+  "errorNotFound": "Không tìm thấy dữ liệu. Có thể dữ liệu đã bị xoá.",
+  "errorConflict": "Dữ liệu bị trùng hoặc đã thay đổi. Vui lòng kiểm tra lại.",
+  "errorEmailTaken": "Email này đã được đăng ký.",
+  "errorBadRequest": "Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại các trường.",
+  "errorServer": "Máy chủ đang gặp sự cố. Vui lòng thử lại sau.",
+  "errorInvalidResponse": "Dữ liệu nhận về không đúng định dạng. Vui lòng thử lại sau.",
+  "errorCancelled": "Yêu cầu đã bị huỷ.",
+  "errorNoActiveGroup": "Bạn chưa chọn nhóm gia đình.",
+  "errorUnknown": "Đã có lỗi xảy ra. Vui lòng thử lại.",
+
+  "validationRequired": "Vui lòng nhập {field}.",
+  "@validationRequired": {
+    "placeholders": { "field": { "type": "String" } }
+  },
+  "validationEmail": "Email không đúng định dạng.",
+  "validationTooLong": "{field} không được dài quá {max} ký tự.",
+  "@validationTooLong": {
+    "placeholders": { "field": { "type": "String" }, "max": { "type": "int" } }
+  },
+  "validationPasswordLength": "Mật khẩu phải có từ {min} đến {max} ký tự.",
+  "@validationPasswordLength": {
+    "placeholders": { "min": { "type": "int" }, "max": { "type": "int" } }
+  },
+  "validationPasswordMismatch": "Mật khẩu xác nhận không khớp.",
+  "validationUsername": "Tên đăng nhập gồm {min}–{max} ký tự: chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.",
+  "@validationUsername": {
+    "placeholders": { "min": { "type": "int" }, "max": { "type": "int" } }
+  },
+  "validationPositiveNumber": "{field} phải là số lớn hơn 0.",
+  "@validationPositiveNumber": {
+    "placeholders": { "field": { "type": "String" } }
+  },
+  "validationDateNotBefore": "{field} không được trước {other}.",
+  "@validationDateNotBefore": {
+    "placeholders": { "field": { "type": "String" }, "other": { "type": "String" } }
+  },
+
+  "navHome": "Trang chủ",
+  "navShopping": "Đi chợ",
+  "navFridge": "Tủ lạnh",
+  "navMeals": "Thực đơn",
+  "navFamily": "Gia đình",
+  "comingSoon": "Tính năng đang được xây dựng",
+
+  "authEmail": "Email",
+  "authEmailHint": "Nhập email của bạn",
+  "authPassword": "Mật khẩu",
+  "authPasswordHint": "Tối thiểu 8 ký tự",
+  "authConfirmPassword": "Xác nhận mật khẩu",
+  "authConfirmPasswordHint": "Nhập lại mật khẩu",
+  "authUsername": "Tên đăng nhập",
+  "authUsernameHint": "Ví dụ: minhanh",
+  "authLogin": "Đăng nhập",
+  "authNoAccount": "Chưa có tài khoản? Đăng ký",
+  "authRegisterTitle": "Tạo tài khoản mới",
+  "authRegisterSubtitle": "Bắt đầu quản lý bữa ăn và việc đi chợ cùng gia đình.",
+  "authRegister": "Tạo tài khoản",
+  "authHaveAccount": "Đã có tài khoản? Đăng nhập",
+  "authSessionExpired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+  "authRestoreFailed": "Không khôi phục được phiên đăng nhập.",
+  "authFakeApiHint": "Chế độ dữ liệu thử: {email} / {password}",
+  "@authFakeApiHint": {
+    "placeholders": { "email": { "type": "String" }, "password": { "type": "String" } }
+  },
+
+  "homeGreeting": "Xin chào, {name}",
+  "@homeGreeting": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "homeSubtitle": "Gia đình của bạn hôm nay thế nào?",
+
+  "profileTitle": "Tài khoản của tôi",
+  "profileEdit": "Sửa hồ sơ",
+  "profileEditSubtitle": "Họ tên, ngày sinh và thông tin cá nhân",
+  "profileLogout": "Đăng xuất",
+  "profileLogoutConfirm": "Đăng xuất khỏi tài khoản này?",
+  "profileEditTitle": "Chỉnh sửa hồ sơ",
+  "profilePersonalInfo": "Thông tin cá nhân",
+  "profileFirstName": "Tên",
+  "profileLastName": "Họ",
+  "profileDisplayName": "Tên hiển thị",
+  "profilePhone": "Số điện thoại",
+  "profileDateOfBirth": "Ngày sinh",
+  "profileSaved": "Đã lưu hồ sơ",
+  "profileMember": "Thành viên gia đình"
+}
