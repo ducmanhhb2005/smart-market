@@ -38,3 +38,12 @@ final updateMyProfileMutation =
       invalidates: () => [myProfileProvider],
       name: 'updateMyProfileMutation',
     );
+
+/// Signs out from the account screen. A mutation so the button shows the
+/// pending state while the backend revokes the session (up to
+/// `SessionController.revokeTimeout`) and can't be tapped twice. Never
+/// fails: logout always signs out locally.
+final logoutMutation = mutationProvider<void, void>(
+  (ref, _) => ref.read(sessionControllerProvider.notifier).logout(),
+  name: 'logoutMutation',
+);

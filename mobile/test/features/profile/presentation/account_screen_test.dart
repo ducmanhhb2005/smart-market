@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:smart_market/app/router/routes.dart';
+import 'package:smart_market/core/auth/account_api.dart';
 import 'package:smart_market/core/auth/auth.dart';
 import 'package:smart_market/core/network/network.dart';
 import 'package:smart_market/features/auth/presentation/login_screen.dart';
@@ -8,6 +12,7 @@ import 'package:smart_market/features/profile/dto.dart';
 import 'package:smart_market/features/profile/presentation/account_screen.dart';
 import 'package:smart_market/features/profile/profile_api.dart';
 import 'package:smart_market/l10n/gen/app_localizations.dart';
+import 'package:smart_market/ui/ui.dart';
 
 import '../../../support/test_app.dart';
 
@@ -71,6 +76,63 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AccountScreen), findsOneWidget);
+  });
+
+  testWidgets('while the backend revokes the session, the button spins and '
+      'ignores taps', (tester) async {
+    final revoked = Completer<void>();
+    final account = _MockAccountApi();
+    when(account.getCurrentUser).thenAnswer(
+      (_) async => UserResponse(
+        id: 'user-1',
+        email: DemoAccount.email,
+        username: 'minhanh',
+        status: 'active',
+        emailVerified: true,
+        createdAt: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
+      ),
+    );
+    when(account.logout).thenAnswer((_) => revoked.future);
+    await pumpApp(
+      tester,
+      signedIn: true,
+      overrides: [
+        accountApiProvider.overrideWithValue(account),
+        profileApiProvider.overrideWithValue(
+          FakeProfileApi.seeded(latency: Duration.zero),
+        ),
+      ],
+      location: AppRoutes.account,
+    );
+
+    await tapLogout(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text(l10n.profileLogout),
+      ),
+    );
+    // Let the dialog close; the spinner keeps animating, so no settle.
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final button = find.widgetWithText(AppButton, l10n.profileLogout);
+    expect(
+      find.descendant(
+        of: find.byType(AppButton),
+        matching: find.byType(CircularProgressIndicator),
+      ),
+      findsOneWidget,
+    );
+    expect(button, findsNothing);
+    await tester.tap(find.byType(AppButton).last, warnIfMissed: false);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(AlertDialog), findsNothing);
+    verify(account.logout).called(1);
+
+    revoked.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginScreen), findsOneWidget);
   });
 
   testWidgets('confirming signs out and returns to login', (tester) async {
@@ -144,6 +206,8 @@ void main() {
 
 /// The seeded fake profiles, failing with [NetworkException] while
 /// [offline].
+class _MockAccountApi extends Mock implements AccountApi {}
+
 class _FlakyProfileApi implements ProfileApi {
   final _profiles = FakeProfileApi.seeded(latency: Duration.zero);
   bool offline = false;

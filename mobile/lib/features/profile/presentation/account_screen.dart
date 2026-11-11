@@ -23,7 +23,7 @@ class AccountScreen extends ConsumerWidget {
     );
     if (!confirmed || !context.mounted) return;
     // The router moves to the login screen once the session is cleared.
-    await ref.read(sessionControllerProvider.notifier).logout();
+    await ref.read(logoutMutation.notifier).run(null);
   }
 
   @override
@@ -40,6 +40,7 @@ class AccountScreen extends ConsumerWidget {
     if (user == null) return const SizedBox.shrink();
 
     final profile = ref.watch(myProfileProvider);
+    final loggingOut = ref.watch(logoutMutation).isPending;
 
     return Scaffold(
       body: SafeArea(
@@ -90,6 +91,8 @@ class AccountScreen extends ConsumerWidget {
                 child: AppButton(
                   label: l10n.profileLogout,
                   variant: AppButtonVariant.secondary,
+                  // Spinner, and no second tap, while the backend revokes.
+                  isLoading: loggingOut,
                   // Never throws: logout always signs out locally.
                   onPressed: () => unawaited(_logout(context, ref)),
                 ),
