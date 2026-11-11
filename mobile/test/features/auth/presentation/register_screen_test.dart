@@ -1,0 +1,77 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:smart_market/app/router/routes.dart';
+import 'package:smart_market/core/auth/fake_auth_backend.dart';
+import 'package:smart_market/features/auth/presentation/login_screen.dart';
+import 'package:smart_market/features/auth/presentation/register_screen.dart';
+import 'package:smart_market/l10n/gen/app_localizations.dart';
+
+import '../../../support/test_app.dart';
+
+void main() {
+  late AppLocalizations l10n;
+
+  setUpAll(() async => l10n = await loadL10n());
+
+  Future<void> fillForm(
+    WidgetTester tester, {
+    String email = 'new@family.vn',
+    String password = 'password123',
+    String? confirm,
+  }) async {
+    await tester.enterText(fieldLabelled(l10n.authEmail), email);
+    await tester.enterText(fieldLabelled(l10n.authPassword), password);
+    await tester.enterText(
+      fieldLabelled(l10n.authConfirmPassword),
+      confirm ?? password,
+    );
+  }
+
+  Future<void> submit(WidgetTester tester) async {
+    final button = find.widgetWithText(FilledButton, l10n.authRegister);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a pending account is told to verify, then sent to login', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      authBackend: FakeAuthBackend(
+        latency: Duration.zero,
+        registerAsPending: true,
+      ),
+      location: AppRoutes.register,
+    );
+
+    await fillForm(tester);
+    await submit(tester);
+
+    expect(find.text(l10n.authRegisteredPending), findsOneWidget);
+    expect(find.byType(LoginScreen), findsOneWidget);
+  });
+
+  testWidgets('mismatched passwords are caught before sending', (tester) async {
+    await pumpApp(tester, location: AppRoutes.register);
+
+    await fillForm(tester, confirm: 'password124');
+    await submit(tester);
+
+    expect(find.text(l10n.validationPasswordMismatch), findsOneWidget);
+    expect(find.byType(RegisterScreen), findsOneWidget);
+  });
+
+  testWidgets('an email already registered shows a specific message', (
+    tester,
+  ) async {
+    await pumpApp(tester, location: AppRoutes.register);
+
+    await fillForm(tester, email: FakeAuthBackend.demoEmail);
+    await submit(tester);
+
+    expect(find.text(l10n.errorEmailTaken), findsOneWidget);
+    expect(find.byType(RegisterScreen), findsOneWidget);
+  });
+}

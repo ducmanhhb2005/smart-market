@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smart_market/app/app.dart';
+import 'package:smart_market/app/router/app_router.dart';
 import 'package:smart_market/core/auth/auth_providers.dart';
+import 'package:smart_market/core/auth/auth_tokens.dart';
 import 'package:smart_market/core/auth/fake_auth_backend.dart';
 import 'package:smart_market/core/auth/token_storage.dart';
 import 'package:smart_market/core/config/app_config.dart';
@@ -151,3 +154,59 @@ class _Counter extends Notifier<int> {
 
   void bump() => state++;
 }
+
+/// Pumps the whole app (router, shell, real screens) with [baseOverrides]
+/// on a phone-sized screen, for flows across screens.
+///
+/// With [signedIn], the demo account's session is stored first, so the app
+/// starts signed in. [location] is opened after startup.
+Future<ProviderContainer> pumpApp(
+  WidgetTester tester, {
+  FakeAuthBackend? authBackend,
+  List<Override> overrides = const [],
+  bool signedIn = false,
+  String? location,
+}) async {
+  usePhoneScreen(tester);
+  final backend = authBackend ?? FakeAuthBackend.seeded(latency: Duration.zero);
+  final storage = InMemoryTokenStorage();
+  if (signedIn) {
+    final tokens = await tester.runAsync(
+      () => backend.login(
+        FakeAuthBackend.demoEmail,
+        FakeAuthBackend.demoPassword,
+      ),
+    );
+    await storage.write(
+      AuthTokens(
+        accessToken: tokens!.accessToken,
+        refreshToken: tokens.refreshToken,
+      ),
+    );
+  }
+
+  final container = ProviderContainer(
+    overrides: [
+      ...baseOverrides(authBackend: backend, tokenStorage: storage),
+      ...overrides,
+    ],
+    retry: noRetry,
+  );
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(container: container, child: const App()),
+  );
+  await tester.pumpAndSettle();
+
+  if (location != null) {
+    container.read(routerProvider).go(location);
+    await tester.pumpAndSettle();
+  }
+  return container;
+}
+
+/// The text field under the label [label] (`AppTextField`).
+Finder fieldLabelled(String label) => find.descendant(
+  of: find.ancestor(of: find.text(label), matching: find.byType(Column)).first,
+  matching: find.byType(TextFormField),
+);

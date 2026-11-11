@@ -40,8 +40,14 @@ void main() {
     await tester.tap(find.text(l10n.authLogin));
     await tester.pumpAndSettle();
 
-    expect(find.text(l10n.validationRequired('email')), findsOneWidget);
-    expect(find.text(l10n.validationRequired('mật khẩu')), findsOneWidget);
+    expect(
+      find.text(l10n.validationRequired(l10n.authEmail.toLowerCase())),
+      findsOneWidget,
+    );
+    expect(
+      find.text(l10n.validationRequired(l10n.authPassword.toLowerCase())),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows the wrong password message', (tester) async {
