@@ -1,8 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:smart_market/core/auth/token_refresher.dart';
 import 'package:smart_market/core/auth/token_storage.dart';
-import 'package:smart_market/core/network/api_exception.dart';
-import 'package:smart_market/core/network/http_client.dart';
+import 'package:smart_market/core/network/network.dart';
 
 const _retriedExtra = 'smart_market.auth_retried';
 const _bearerPrefix = 'Bearer ';

@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/misc.dart';
-import 'package:smart_market/core/network/api_exception.dart';
-import 'package:smart_market/core/state/active_group.dart';
+import 'package:smart_market/core/network/network.dart';
+import 'package:smart_market/core/state/state.dart';
 import 'package:smart_market/l10n/gen/app_localizations.dart';
 
 /// The user-facing message for an error from a provider or a mutation

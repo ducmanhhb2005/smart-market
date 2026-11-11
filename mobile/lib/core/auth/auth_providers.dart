@@ -7,8 +7,7 @@ import 'package:smart_market/core/auth/fake_auth_backend.dart';
 import 'package:smart_market/core/auth/token_refresher.dart';
 import 'package:smart_market/core/auth/token_storage.dart';
 import 'package:smart_market/core/config/app_config.dart';
-import 'package:smart_market/core/network/dio_factory.dart';
-import 'package:smart_market/core/network/http_client.dart';
+import 'package:smart_market/core/network/network.dart';
 
 /// Persisted tokens. Overridden with [InMemoryTokenStorage] in tests.
 final tokenStorageProvider = Provider<TokenStorage>(

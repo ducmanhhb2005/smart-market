@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:smart_market/core/auth/session_controller.dart';
+import 'package:smart_market/core/auth/auth.dart';
 import 'package:smart_market/core/storage/key_value_store.dart';
 
 /// Thrown by [activeGroupIdProvider] when no family group is selected.

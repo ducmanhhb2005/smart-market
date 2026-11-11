@@ -2,8 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:smart_market/core/auth/auth_interceptor.dart';
 import 'package:smart_market/core/auth/auth_providers.dart';
 import 'package:smart_market/core/config/app_config.dart';
-import 'package:smart_market/core/network/dio_factory.dart';
-import 'package:smart_market/core/network/http_client.dart';
+import 'package:smart_market/core/network/network.dart';
 
 /// The authenticated [HttpClient] every API class receives (HTTP-2).
 final httpClientProvider = Provider<HttpClient>((ref) {

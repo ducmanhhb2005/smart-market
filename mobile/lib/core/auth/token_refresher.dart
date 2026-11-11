@@ -1,6 +1,6 @@
 import 'package:smart_market/core/auth/auth_tokens.dart';
 import 'package:smart_market/core/auth/token_storage.dart';
-import 'package:smart_market/core/network/api_exception.dart';
+import 'package:smart_market/core/network/network.dart';
 
 /// Exchanges the refresh token for a new token pair, one exchange at a time.
 ///

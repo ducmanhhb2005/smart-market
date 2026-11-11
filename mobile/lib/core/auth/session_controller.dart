@@ -6,12 +6,12 @@ import 'package:smart_market/core/auth/auth_dto.dart';
 import 'package:smart_market/core/auth/auth_events.dart';
 import 'package:smart_market/core/auth/auth_providers.dart';
 import 'package:smart_market/core/auth/auth_tokens.dart';
+import 'package:smart_market/core/auth/http_client_provider.dart';
 import 'package:smart_market/core/auth/session.dart';
 import 'package:smart_market/core/auth/user_display.dart';
 import 'package:smart_market/core/config/app_config.dart';
 import 'package:smart_market/core/logging/app_logger.dart';
-import 'package:smart_market/core/network/api_exception.dart';
-import 'package:smart_market/core/network/http_client_provider.dart';
+import 'package:smart_market/core/network/network.dart';
 
 final accountApiProvider = Provider<AccountApi>((ref) {
   if (ref.watch(appConfigProvider).useFakeApi) {

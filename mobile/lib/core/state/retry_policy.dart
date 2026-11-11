@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/misc.dart';
-import 'package:smart_market/core/network/api_exception.dart';
+import 'package:smart_market/core/network/network.dart';
 
 /// Retry policy for every provider, set once on the `ProviderScope` (STATE-13).
 ///

@@ -1,7 +1,6 @@
 import 'package:smart_market/core/auth/auth_dto.dart';
 import 'package:smart_market/core/auth/fake_auth_backend.dart';
-import 'package:smart_market/core/network/http_client.dart';
-import 'package:smart_market/core/network/json.dart';
+import 'package:smart_market/core/network/network.dart';
 
 /// Unauthenticated auth endpoints: `/auth/login`, `/auth/register`,
 /// `/auth/refresh`. They go through a client without the auth interceptor.

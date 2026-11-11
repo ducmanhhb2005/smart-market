@@ -1,9 +1,7 @@
 import 'package:smart_market/core/auth/auth_dto.dart';
 import 'package:smart_market/core/auth/fake_auth_backend.dart';
 import 'package:smart_market/core/auth/token_storage.dart';
-import 'package:smart_market/core/network/api_exception.dart';
-import 'package:smart_market/core/network/http_client.dart';
-import 'package:smart_market/core/network/json.dart';
+import 'package:smart_market/core/network/network.dart';
 
 /// Authenticated endpoints of the signed-in account: `GET /users/me` and
 /// `POST /auth/logout`.

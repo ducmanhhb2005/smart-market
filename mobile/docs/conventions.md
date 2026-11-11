@@ -62,6 +62,7 @@ assets/fonts/             # bundled Inter (OFL)
 | FS-4 | SHOULD | A folder with a public API exposes it through a barrel file named after the folder (`core/network/network.dart`); import the barrel, not internal files. |
 | FS-5 | SHOULD | One main public declaration per file (one widget, one class, one provider group). Small private helpers may live next to it. |
 | FS-6 | MUST | Imports inside `lib/` use `package:smart_market/...`, not relative paths that climb out of the folder (`../../`). |
+| FS-7 | SHOULD | Folders in `core/` depend on each other without cycles. Lower layers (`config`, `storage`, `logging`, `network`) never import higher ones (`auth`, `state`); code that wires two folders together lives in the higher one (the authenticated `httpClientProvider` is in `core/auth/`, not `core/network/`). |
 
 ## 4. State management (STATE)
 
@@ -324,7 +325,7 @@ Read by the `/review-mr` skill. The skill holds the scoring and verdict rules sh
 | Dimension | Rules |
 |---|---|
 | Test coverage | TEST-1..7 |
-| Architecture | GEN-8, FS-2..6, STATE-1..5, STATE-7, STATE-12, STATE-13, DOMAIN-1..4, HTTP-1, HTTP-2, HTTP-6, HTTP-10, HTTP-11, UI-1, UI-9 |
+| Architecture | GEN-8, FS-2..7, STATE-1..5, STATE-7, STATE-12, STATE-13, DOMAIN-1..4, HTTP-1, HTTP-2, HTTP-6, HTTP-10, HTTP-11, UI-1, UI-9 |
 | Code style | GEN-5, GEN-6, DART-1..8, FS-1, STATE-8, STATE-9, UI-2, UI-3, UI-7, UI-8, UI-10, GIT-1, GIT-2 |
 | API style | HTTP-3..5, HTTP-7..9, STATE-6, STATE-10, STATE-11, UI-4..6 |
 | Security | GEN-4, SEC-1..9, STATE-14, DOMAIN-5 |

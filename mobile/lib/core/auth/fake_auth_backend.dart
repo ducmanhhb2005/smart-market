@@ -1,6 +1,6 @@
 import 'package:smart_market/core/auth/auth_dto.dart';
 import 'package:smart_market/core/auth/demo_account.dart';
-import 'package:smart_market/core/network/api_exception.dart';
+import 'package:smart_market/core/network/network.dart';
 
 /// In-memory stand-in for the backend auth module, shared by [FakeAuthApi]
 /// and [FakeAccountApi]. Mirrors the real contract, including refresh token
