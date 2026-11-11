@@ -1,0 +1,20 @@
+/// Every route path, in one place (UI-9). Navigate with
+/// `context.go(AppRoutes.fridge)` / `context.push(AppRoutes.accountEdit)`.
+abstract final class AppRoutes {
+  static const splash = '/splash';
+  static const login = '/login';
+  static const register = '/register';
+
+  // Bottom navigation tabs.
+  static const home = '/';
+  static const shopping = '/shopping';
+  static const fridge = '/fridge';
+  static const meals = '/meals';
+  static const family = '/family';
+
+  static const account = '/account';
+  static const accountEdit = '/account/edit';
+
+  /// Routes reachable while signed out.
+  static const publicRoutes = {login, register};
+}

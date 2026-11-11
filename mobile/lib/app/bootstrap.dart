@@ -1,0 +1,49 @@
+import 'dart:ui';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:smart_market/app/app.dart';
+import 'package:smart_market/core/auth/auth_providers.dart';
+import 'package:smart_market/core/auth/token_storage.dart';
+import 'package:smart_market/core/config/app_config.dart';
+import 'package:smart_market/core/logging/app_logger.dart';
+import 'package:smart_market/core/state/retry_policy.dart';
+import 'package:smart_market/core/storage/key_value_store.dart';
+
+/// Starts the app: global error handlers, configuration, persisted client
+/// state, then the one [ProviderScope] (STATE-1).
+Future<void> bootstrap() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    AppLogger.error(
+      'Flutter framework error',
+      error: details.exception,
+      stackTrace: details.stack,
+    );
+  };
+  PlatformDispatcher.instance.onError = (error, stackTrace) {
+    AppLogger.error('Uncaught error', error: error, stackTrace: stackTrace);
+    return true;
+  };
+
+  final config = AppConfig.fromEnvironment();
+  final keyValueStore = await SharedPreferencesStore.load();
+  await initializeDateFormatting();
+
+  runApp(
+    ProviderScope(
+      retry: appRetryPolicy,
+      overrides: [
+        appConfigProvider.overrideWithValue(config),
+        keyValueStoreProvider.overrideWithValue(keyValueStore),
+        // Fake sessions don't survive a restart, so don't persist their tokens.
+        if (config.useFakeApi)
+          tokenStorageProvider.overrideWithValue(InMemoryTokenStorage()),
+      ],
+      child: const App(),
+    ),
+  );
+}
