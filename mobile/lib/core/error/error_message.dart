@@ -15,8 +15,8 @@ String errorMessageOf(
 }) {
   final cause = rootCause(error);
 
-  if (cause case ApiException(:final code?) when byCode.containsKey(code)) {
-    return byCode[code]!;
+  if (cause case ApiException(:final code?)) {
+    if (byCode[code] case final message?) return message;
   }
 
   return switch (cause) {

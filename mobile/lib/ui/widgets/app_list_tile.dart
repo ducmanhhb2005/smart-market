@@ -31,8 +31,9 @@ class AppListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
+    final icon = this.icon;
     final leadingWidget =
-        leading ?? (icon == null ? null : IconTile(icon: icon!));
+        leading ?? (icon == null ? null : IconTile(icon: icon));
     final trailingWidget =
         trailing ??
         (onTap == null

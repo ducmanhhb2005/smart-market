@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:smart_market/l10n/gen/app_localizations.dart';
 import 'package:smart_market/ui/theme/app_colors.dart';
+import 'package:smart_market/ui/theme/app_tokens.dart';
 
 /// Shows a short message at the bottom of the screen ("Đã lưu hồ sơ").
 /// For errors pass `isError: true` and a message from `errorMessageOf`.
@@ -22,7 +23,7 @@ void showAppToast(
                   : Icons.check_circle_outline,
               color: isError ? colors.dangerSoft : colors.primarySoft,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.sm),
             Expanded(child: Text(message)),
           ],
         ),

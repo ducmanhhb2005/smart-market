@@ -3,7 +3,7 @@ import 'package:smart_market/l10n/gen/app_localizations.dart';
 import 'package:smart_market/ui/theme/app_colors.dart';
 import 'package:smart_market/ui/theme/app_tokens.dart';
 
-/// the large title and subtitle of a tab root ("Tủ lạnh của tôi").
+/// The large title and subtitle of a tab root ("Tủ lạnh của tôi").
 class PageHeader extends StatelessWidget {
   const PageHeader({
     super.key,

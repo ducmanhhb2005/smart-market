@@ -124,7 +124,7 @@ typedef MutationFamily<KeyT, ArgT, ResultT> =
 /// ```dart
 /// final createFoodMutation = mutationProvider<CreateFoodRequest, FoodResponse>(
 ///   (ref, dto) => ref.read(foodApiProvider).create(ref.read(activeGroupIdProvider), dto),
-///   invalidates: () => [foodListProvider],
+///   invalidates: () => [foodPagesProvider],
 /// );
 /// ```
 ///
