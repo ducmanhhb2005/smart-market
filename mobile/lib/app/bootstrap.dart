@@ -5,10 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:smart_market/app/app.dart';
 import 'package:smart_market/core/auth/auth_providers.dart';
+import 'package:smart_market/core/auth/fresh_install.dart';
 import 'package:smart_market/core/auth/token_storage.dart';
 import 'package:smart_market/core/config/app_config.dart';
 import 'package:smart_market/core/logging/app_logger.dart';
-import 'package:smart_market/core/state/retry_policy.dart';
+import 'package:smart_market/core/state/state.dart';
 import 'package:smart_market/core/storage/key_value_store.dart';
 
 /// Starts the app: global error handlers, configuration, persisted client
@@ -31,6 +32,11 @@ Future<void> bootstrap() async {
 
   final config = AppConfig.fromEnvironment();
   final keyValueStore = await SharedPreferencesStore.load();
+  // Fake sessions don't survive a restart, so don't persist their tokens.
+  final TokenStorage tokenStorage = config.useFakeApi
+      ? InMemoryTokenStorage()
+      : SecureTokenStorage();
+  await clearTokensOnFreshInstall(keyValueStore, tokenStorage);
   await initializeDateFormatting();
 
   runApp(
@@ -39,9 +45,7 @@ Future<void> bootstrap() async {
       overrides: [
         appConfigProvider.overrideWithValue(config),
         keyValueStoreProvider.overrideWithValue(keyValueStore),
-        // Fake sessions don't survive a restart, so don't persist their tokens.
-        if (config.useFakeApi)
-          tokenStorageProvider.overrideWithValue(InMemoryTokenStorage()),
+        tokenStorageProvider.overrideWithValue(tokenStorage),
       ],
       child: const App(),
     ),
