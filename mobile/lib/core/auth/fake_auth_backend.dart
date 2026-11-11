@@ -1,4 +1,5 @@
 import 'package:smart_market/core/auth/auth_dto.dart';
+import 'package:smart_market/core/auth/demo_account.dart';
 import 'package:smart_market/core/network/api_exception.dart';
 
 /// In-memory stand-in for the backend auth module, shared by [FakeAuthApi]
@@ -23,8 +24,8 @@ class FakeAuthBackend {
       .._addUser(demoEmail, demoPassword, 'minhanh');
   }
 
-  static const demoEmail = 'demo@smartmarket.vn';
-  static const demoPassword = 'password123';
+  static const demoEmail = DemoAccount.email;
+  static const demoPassword = DemoAccount.password;
 
   final Duration _latency;
   final Map<String, ({String password, UserResponse user})> _accounts = {};

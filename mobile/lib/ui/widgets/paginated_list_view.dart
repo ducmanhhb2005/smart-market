@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:smart_market/core/error/error_message.dart';
-import 'package:smart_market/core/state/paginated_controller.dart';
+import 'package:smart_market/core/state/state.dart';
 import 'package:smart_market/l10n/gen/app_localizations.dart';
 import 'package:smart_market/ui/theme/app_colors.dart';
 import 'package:smart_market/ui/theme/app_tokens.dart';

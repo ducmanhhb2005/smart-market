@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_market/app/router/routes.dart';
 import 'package:smart_market/core/auth/auth.dart';
-import 'package:smart_market/core/auth/fake_auth_backend.dart';
 import 'package:smart_market/core/config/app_config.dart';
 import 'package:smart_market/core/error/error_message.dart';
 import 'package:smart_market/core/forms/validators.dart';
@@ -78,8 +77,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   if (useFakeApi) ...[
                     InfoBanner(
                       message: l10n.authFakeApiHint(
-                        FakeAuthBackend.demoEmail,
-                        FakeAuthBackend.demoPassword,
+                        DemoAccount.email,
+                        DemoAccount.password,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.md),
