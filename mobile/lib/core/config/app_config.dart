@@ -19,12 +19,14 @@ class AppConfig {
     const useFakeApi = bool.fromEnvironment('USE_FAKE_API');
     const logHttp = bool.fromEnvironment('LOG_HTTP');
 
+    // Profile builds run on real devices like release builds, so every
+    // non-debug build gets the release checks (https, no fake API).
     return const AppConfig(
       apiBaseUrl: apiBaseUrl,
       useFakeApi: useFakeApi,
       // HTTP logs never run in release builds, whatever the env file says (SEC-2).
       logHttp: kDebugMode && logHttp,
-    )..validate(isRelease: kReleaseMode);
+    )..validate(isRelease: !kDebugMode);
   }
 
   /// Backend base URL including the `/api/v1` prefix.
@@ -33,7 +35,8 @@ class AppConfig {
   /// Replace APIs that have an in-memory fake with the fake (HTTP-11).
   final bool useFakeApi;
 
-  /// Log HTTP traffic (redacted). Always false in release builds.
+  /// Log one line per HTTP request (no headers or bodies). Always false
+  /// outside debug builds.
   final bool logHttp;
 
   /// Throws a [StateError] when the configuration can't be used.
