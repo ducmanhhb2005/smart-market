@@ -214,6 +214,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Account created. Verify your email, then sign in.';
 
   @override
+  String get authRegisteredSignIn => 'Account created. Please sign in.';
+
+  @override
   String authFakeApiHint(String email, String password) {
     return 'Demo data mode: $email / $password';
   }

@@ -65,6 +65,7 @@
   "authSessionExpired": "Your session has expired. Please sign in again.",
   "authRestoreFailed": "Couldn't restore your session. {reason}",
   "authRegisteredPending": "Account created. Verify your email, then sign in.",
+  "authRegisteredSignIn": "Account created. Please sign in.",
   "authFakeApiHint": "Demo data mode: {email} / {password}",
 
   "homeGreeting": "Hello, {name}",

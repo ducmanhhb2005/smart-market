@@ -51,11 +51,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           ),
         );
     // An active account is signed in and the router leaves this screen; a
-    // pending (or otherwise inactive) one must verify the email first.
-    if (result case MutationSuccess(:final data)
-        when !canSignIn(data.status) && mounted) {
-      showAppToast(context, l10n.authRegisteredPending);
-      context.go(AppRoutes.login);
+    // pending (or otherwise inactive) one must verify the email first; an
+    // active one whose sign-in failed (offline) signs in from the login
+    // screen.
+    if (result case MutationSuccess(:final data) when mounted) {
+      if (!canSignIn(data.status)) {
+        showAppToast(context, l10n.authRegisteredPending);
+        context.go(AppRoutes.login);
+      } else if (ref.read(sessionControllerProvider).value is! Authenticated) {
+        showAppToast(context, l10n.authRegisteredSignIn);
+        context.go(AppRoutes.login);
+      }
     }
   }
 

@@ -452,6 +452,12 @@ abstract class AppLocalizations {
   /// **'Đã tạo tài khoản. Vui lòng xác thực email rồi đăng nhập.'**
   String get authRegisteredPending;
 
+  /// No description provided for @authRegisteredSignIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tạo tài khoản. Vui lòng đăng nhập.'**
+  String get authRegisteredSignIn;
+
   /// No description provided for @authFakeApiHint.
   ///
   /// In vi, this message translates to:

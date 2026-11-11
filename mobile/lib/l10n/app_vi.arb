@@ -92,6 +92,7 @@
     "placeholders": { "reason": { "type": "String" } }
   },
   "authRegisteredPending": "Đã tạo tài khoản. Vui lòng xác thực email rồi đăng nhập.",
+  "authRegisteredSignIn": "Đã tạo tài khoản. Vui lòng đăng nhập.",
   "authFakeApiHint": "Chế độ dữ liệu thử: {email} / {password}",
   "@authFakeApiHint": {
     "placeholders": { "email": { "type": "String" }, "password": { "type": "String" } }

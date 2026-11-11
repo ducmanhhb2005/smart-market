@@ -215,6 +215,9 @@ class AppLocalizationsVi extends AppLocalizations {
       'Đã tạo tài khoản. Vui lòng xác thực email rồi đăng nhập.';
 
   @override
+  String get authRegisteredSignIn => 'Đã tạo tài khoản. Vui lòng đăng nhập.';
+
+  @override
   String authFakeApiHint(String email, String password) {
     return 'Chế độ dữ liệu thử: $email / $password';
   }

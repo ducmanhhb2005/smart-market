@@ -299,29 +299,25 @@ void main() {
     expect(c.read(sessionControllerProvider).value, isA<Unauthenticated>());
   });
 
-  test(
-    'register reports a failed sign-in after creating the account',
-    () async {
-      final api = _MockAccountApi();
-      when(api.getCurrentUser)
-          .thenAnswer((_) async => throw const ServerException());
-      final c = container(extra: [api]);
-      await c.read(sessionControllerProvider.future);
+  test('an account created but not signed in (offline) is still a sign-up: '
+      'returned, signed out', () async {
+    final api = _MockAccountApi();
+    when(api.getCurrentUser)
+        .thenAnswer((_) async => throw const NetworkException());
+    final c = container(extra: [api]);
+    await c.read(sessionControllerProvider.future);
 
-      await expectLater(
-        c
-            .read(sessionControllerProvider.notifier)
-            .register(
-              const RegisterRequest(
-                email: 'new@family.vn',
-                password: 'password123',
-              ),
-            ),
-        throwsA(isA<ServerException>()),
-      );
+    final account = await c
+        .read(sessionControllerProvider.notifier)
+        .register(
+          const RegisterRequest(
+            email: 'new@family.vn',
+            password: 'password123',
+          ),
+        );
 
-      expect(await storage.read(), isNull);
-      expect(c.read(sessionControllerProvider).value, isA<Unauthenticated>());
-    },
-  );
+    expect(account.email, 'new@family.vn');
+    expect(await storage.read(), isNull);
+    expect(c.read(sessionControllerProvider).value, isA<Unauthenticated>());
+  });
 }

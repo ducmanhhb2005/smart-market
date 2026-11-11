@@ -91,10 +91,19 @@ class SessionController extends AsyncNotifier<Session> {
   /// The backend creates accounts as `pending` and refuses to sign them in
   /// until the email is verified, so a pending account stays signed out;
   /// check [RegisterResponse.status] (see [canSignIn]).
+  ///
+  /// Throws only when the account wasn't created. Once it exists, a failed
+  /// sign-in (offline, timeout) is not a failed sign-up: the account is
+  /// returned and the session stays signed out, so the user signs in
+  /// instead of registering again into "already in use".
   Future<RegisterResponse> register(RegisterRequest dto) async {
     final account = await ref.read(authApiProvider).register(dto);
     if (canSignIn(account.status)) {
-      await login(LoginRequest(email: dto.email, password: dto.password));
+      try {
+        await login(LoginRequest(email: dto.email, password: dto.password));
+      } on Object catch (error) {
+        AppLogger.debug('Sign-in after sign-up failed: ${error.runtimeType}');
+      }
     }
     return account;
   }
