@@ -143,6 +143,25 @@ void main() {
     );
   }
 
+  test('a rejection that arrives after a logout and a new sign-in leaves the '
+      'new session alone', () async {
+    const otherSession = AuthTokens(accessToken: 'b-1', refreshToken: 'rb-1');
+    final gate = Completer<AuthTokens>();
+    exchange = (_) => gate.future;
+
+    final pending = refresher().refresh(staleAccessToken: 'access-1');
+    await Future<void>.delayed(Duration.zero);
+    await storage.write(otherSession);
+    gate.completeError(
+      const UnauthorizedException(code: ApiErrorCodes.invalidRefreshToken),
+    );
+
+    expect(await pending, isNull);
+    expect(await storage.read(), otherSession);
+    // Not "your session expired": the user didn't lose the current session.
+    expect(expiredEvents, 0);
+  });
+
   test('keeps the session on transient failures', () async {
     exchange = (_) => throw const NetworkException();
 

@@ -82,7 +82,11 @@ class TokenRefresher {
       return tokens;
     } on ApiException catch (error) {
       if (error.isRetryable || error is CancelledException) rethrow;
-      // 401 (invalid or reused refresh token) or any other rejection.
+      // 401 (invalid or reused refresh token) or any other rejection. Only
+      // the session that was refreshed is over: after a logout (which
+      // revokes it) or a new sign-in, leave storage and the session alone.
+      final latest = await _storage.read();
+      if (latest?.refreshToken != current.refreshToken) return null;
       await _storage.clear();
       _onSessionExpired();
       return null;
