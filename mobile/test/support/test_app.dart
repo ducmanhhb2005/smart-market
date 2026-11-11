@@ -148,6 +148,33 @@ Future<AsyncValue<T>> _afterFirstValue<T>(
   return container.read(provider);
 }
 
+/// A retry (invalidate) still running after the provider failed. With
+/// [previous], the provider showed that data before failing a refresh.
+Future<AsyncValue<T>> retryingAfterError<T extends Object>({
+  T? previous,
+}) async {
+  var calls = 0;
+  final failures = previous == null ? 1 : 2;
+  final provider = FutureProvider<T>((ref) {
+    calls++;
+    if (calls == 1 && previous != null) return Future.value(previous);
+    if (calls <= failures) return Future.error(const NetworkException());
+    return Completer<T>().future;
+  });
+  final container = ProviderContainer.test(retry: noRetry);
+  container.listen(provider, (_, _) {});
+  Future<void> settle() =>
+      container.read(provider.future).then((_) {}, onError: (Object _) {});
+
+  await settle();
+  if (previous != null) {
+    container.invalidate(provider);
+    await settle();
+  }
+  container.invalidate(provider);
+  return container.read(provider);
+}
+
 class _Counter extends Notifier<int> {
   @override
   int build() => 0;

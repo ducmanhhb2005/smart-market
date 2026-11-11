@@ -62,6 +62,45 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 
+  testWidgets('a retry from the error view shows the spinner, with or '
+      'without earlier data', (tester) async {
+    final l10n = await loadL10n();
+    for (final previous in [null, 'Hồ sơ']) {
+      final retrying = await tester.runAsync(
+        () => retryingAfterError<String>(previous: previous),
+      );
+      expect(retrying!.hasError, isTrue);
+      expect(retrying.isRefreshing, isTrue);
+
+      await tester.pumpWidget(view(retrying, onRetry: () {}));
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text(l10n.actionRetry), findsNothing);
+      expect(find.text('Hồ sơ'), findsNothing);
+    }
+  });
+
+  testWidgets('with keepDataOnError, a refetch after a failed one keeps the '
+      'data', (tester) async {
+    final retrying = await tester.runAsync(
+      () => retryingAfterError(previous: 'Hồ sơ'),
+    );
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: AsyncValueView(
+            value: retrying!,
+            keepDataOnError: true,
+            data: Text.new,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Hồ sơ'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
   testWidgets('a failed refresh shows the error, or keeps the data when '
       'asked', (tester) async {
     final l10n = await loadL10n();

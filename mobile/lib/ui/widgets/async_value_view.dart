@@ -8,6 +8,7 @@ import 'package:smart_market/ui/widgets/state_views.dart';
 ///
 /// - Refreshing the same data (pull-to-refresh, `refetchOnResume`) keeps the
 ///   previous data on screen instead of the spinner.
+/// - Retrying from the error view shows the spinner until the retry ends.
 /// - Reloading because an input changed (active group switch, another user)
 ///   shows the spinner: the previous data belongs to the old input and must
 ///   not stay visible or tappable (STATE-4).
@@ -55,7 +56,12 @@ class AsyncValueView<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A retry from the error view is a refresh too, but there is no data to
+    // keep: show the spinner, so the tap visibly does something and the
+    // retry button can't be tapped again while it runs.
+    final showsError = value.hasError && !(keepDataOnError && value.hasValue);
     return value.when(
+      skipLoadingOnRefresh: !showsError,
       skipError: keepDataOnError,
       data: data,
       loading: () => loading?.call(context) ?? const LoadingView(),

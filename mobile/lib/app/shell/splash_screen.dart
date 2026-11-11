@@ -22,13 +22,19 @@ class SplashScreen extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               const AppLogo(),
-              if (session.error case final error?)
-                ErrorView(
+              // A switch, not AsyncValueView: the error wraps the reason in
+              // its own message. Data never shows here: the router leaves
+              // the splash as soon as the session is known.
+              switch (session) {
+                // Not while a retry runs: the spinner shows it's working.
+                AsyncError(:final error) when !session.isLoading => ErrorView(
                   message: l10n.authRestoreFailed(errorMessageOf(error, l10n)),
                   onRetry: () => ref.invalidate(sessionControllerProvider),
-                )
-              else
-                const LoadingView(),
+                ),
+                AsyncData() ||
+                AsyncError() ||
+                AsyncLoading() => const LoadingView(),
+              },
             ],
           ),
         ),
