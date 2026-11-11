@@ -42,6 +42,29 @@ void main() {
     });
   });
 
+  test('cacheFor: an invalidated, unlistened provider is still released', () {
+    fakeAsync((async) {
+      var disposals = 0;
+      final provider = Provider.autoDispose<int>((ref) {
+        ref
+          ..cacheFor(const Duration(minutes: 5))
+          ..onDispose(() => disposals++);
+        return 1;
+      });
+      final container = ProviderContainer.test();
+
+      container.read(provider);
+      container.invalidate(provider);
+      container.read(provider);
+      async.flushMicrotasks();
+      container.listen(provider, (_, _) {}).close();
+      async.elapse(const Duration(minutes: 6));
+
+      // Once by the invalidate, once when the cache expired.
+      expect(disposals, 2);
+    });
+  });
+
   group('refetchOnResume', () {
     late int builds;
     late Completer<int>? next;

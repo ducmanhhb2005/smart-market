@@ -28,9 +28,14 @@ void main() {
 
     expect(find.text(l10n.authLogin), findsWidgets);
 
-    final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), FakeAuthBackend.demoEmail);
-    await tester.enterText(fields.at(1), FakeAuthBackend.demoPassword);
+    await tester.enterText(
+      fieldLabelled(l10n.authEmail),
+      FakeAuthBackend.demoEmail,
+    );
+    await tester.enterText(
+      fieldLabelled(l10n.authPassword),
+      FakeAuthBackend.demoPassword,
+    );
     await tester.tap(find.widgetWithText(FilledButton, l10n.authLogin));
     await tester.pumpAndSettle();
 

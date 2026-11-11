@@ -8,9 +8,17 @@ import 'package:smart_market/core/connectivity/connectivity.dart';
 
 class _MockConnectivity extends Mock implements Connectivity {}
 
-/// Lets stream events and provider updates go through.
-Future<void> _settle() =>
-    Future<void>.delayed(const Duration(milliseconds: 10));
+/// Lets stream events and provider updates go through: runs the event
+/// queue until [isOnlineProvider] reads [expected], with no fixed delay.
+Future<void> _until(
+  ProviderContainer container, {
+  required bool expected,
+}) async {
+  for (var turn = 0; turn < 100; turn++) {
+    if (container.read(isOnlineProvider) == expected) return;
+    await Future<void>.delayed(Duration.zero);
+  }
+}
 
 class _StreamMonitor implements ConnectivityMonitor {
   // Single-subscription: buffers changes until the provider subscribes.
@@ -76,11 +84,11 @@ void main() {
     expect(container.read(isOnlineProvider), isTrue);
 
     monitor.initial.complete(false);
-    await _settle();
+    await _until(container, expected: false);
     expect(container.read(isOnlineProvider), isFalse);
 
     monitor.controller.add(true);
-    await _settle();
+    await _until(container, expected: true);
     expect(container.read(isOnlineProvider), isTrue);
   });
 }

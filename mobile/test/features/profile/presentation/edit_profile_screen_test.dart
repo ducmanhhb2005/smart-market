@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_market/app/router/routes.dart';
+import 'package:smart_market/core/network/network.dart';
 import 'package:smart_market/features/profile/dto.dart';
 import 'package:smart_market/features/profile/presentation/account_screen.dart';
 import 'package:smart_market/features/profile/presentation/edit_profile_screen.dart';
@@ -10,9 +11,28 @@ import 'package:smart_market/l10n/gen/app_localizations.dart';
 
 import '../../../support/test_app.dart';
 
+/// Reads like the fake; every save fails with a server error.
+class _FailingSaveApi implements ProfileApi {
+  _FailingSaveApi(this._inner);
+
+  final ProfileApi _inner;
+
+  @override
+  Future<UserProfileResponse> getByUserId(
+    String userId, {
+    CancelToken? cancelToken,
+  }) => _inner.getByUserId(userId, cancelToken: cancelToken);
+
+  @override
+  Future<UserProfileResponse> update(
+    String userId,
+    UpdateUserProfileRequest dto,
+  ) async => throw const ServerException();
+}
+
 void main() {
   late AppLocalizations l10n;
-  late FakeProfileApi api;
+  late ProfileApi api;
 
   setUpAll(() async => l10n = await loadL10n());
   setUp(() => api = FakeProfileApi.seeded(latency: Duration.zero));
@@ -87,5 +107,17 @@ void main() {
     await save(tester);
 
     expect((await stored(tester)).dateOfBirth, isNull);
+  });
+
+  testWidgets('a failed save says why and keeps the edits', (tester) async {
+    api = _FailingSaveApi(FakeProfileApi.seeded(latency: Duration.zero));
+    await openEditor(tester);
+
+    await tester.enterText(fieldLabelled(l10n.profileDisplayName), 'Mẹ');
+    await save(tester);
+
+    expect(find.text(l10n.errorServer), findsOneWidget);
+    expect(find.byType(EditProfileScreen), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Mẹ'), findsOneWidget);
   });
 }
