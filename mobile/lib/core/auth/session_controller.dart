@@ -57,7 +57,7 @@ class SessionController extends AsyncNotifier<Session> {
     if (await storage.read() == null) return const Session.unauthenticated();
 
     try {
-      return Session.authenticated(await accountApi.me());
+      return Session.authenticated(await accountApi.getCurrentUser());
     } on UnauthorizedException {
       await storage.clear();
       return const Session.unauthenticated(expired: true);
@@ -78,7 +78,7 @@ class SessionController extends AsyncNotifier<Session> {
 
     final UserResponse user;
     try {
-      user = await ref.read(accountApiProvider).me();
+      user = await ref.read(accountApiProvider).getCurrentUser();
     } on Object {
       await storage.clear();
       rethrow;

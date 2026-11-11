@@ -8,7 +8,7 @@ import 'package:smart_market/core/network/json.dart';
 /// Authenticated endpoints of the signed-in account: `GET /users/me` and
 /// `POST /auth/logout`.
 abstract interface class AccountApi {
-  Future<UserResponse> me();
+  Future<UserResponse> getCurrentUser();
 
   /// Revokes the current session on the backend.
   Future<void> logout();
@@ -20,7 +20,7 @@ class HttpAccountApi implements AccountApi {
   final HttpClient _http;
 
   @override
-  Future<UserResponse> me() {
+  Future<UserResponse> getCurrentUser() {
     return _http.get('/users/me', decode: jsonObject(UserResponse.fromJson));
   }
 
@@ -39,7 +39,7 @@ class FakeAccountApi implements AccountApi {
   final TokenStorage _tokens;
 
   @override
-  Future<UserResponse> me() async {
+  Future<UserResponse> getCurrentUser() async {
     return _backend.me(await _accessToken());
   }
 

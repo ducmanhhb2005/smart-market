@@ -107,7 +107,7 @@ void main() {
   test('restore fails (not signs out) when offline', () async {
     await storage.write(const AuthTokens(accessToken: 'a', refreshToken: 'r'));
     final api = _MockAccountApi();
-    when(api.me).thenThrow(const NetworkException());
+    when(api.getCurrentUser).thenThrow(const NetworkException());
     final c = container(extra: [api]);
 
     await expectLater(
@@ -120,7 +120,7 @@ void main() {
   test('logout clears tokens even if the backend call fails', () async {
     final api = _MockAccountApi();
     when(
-      api.me,
+      api.getCurrentUser,
     ).thenAnswer((_) async => backend.me((await storage.read())!.accessToken));
     when(api.logout).thenThrow(const ServerException());
     final c = container(extra: [api]);

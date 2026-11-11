@@ -27,7 +27,7 @@ void main() {
       'updatedAt': '2026-11-01T02:00:00.000Z',
     });
 
-    final me = await api.me();
+    final me = await api.getCurrentUser();
 
     expect(adapter.requests.single.path, '/users/me');
     expect(me.id, 'u1');
