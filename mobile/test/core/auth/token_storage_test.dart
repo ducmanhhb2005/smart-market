@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,6 +80,63 @@ void main() {
     await storage.read();
 
     verify(() => platform.read(key: _key)).called(1);
+  });
+
+  group('a sign-out while the keystore is busy wins', () {
+    // The plugins run keystore calls in order, so a delete queued after a
+    // write or read leaves the keystore empty; memory must agree.
+
+    test('clear during a write: stays signed out', () async {
+      final writing = Completer<void>();
+      when(
+        () => platform.write(
+          key: any(named: 'key'),
+          value: any(named: 'value'),
+        ),
+      ).thenAnswer((call) async {
+        keystore[call.namedArguments[#key]! as String] =
+            call.namedArguments[#value]! as String;
+        await writing.future;
+      });
+      final storage = SecureTokenStorage(platform);
+
+      final write = storage.write(tokens);
+      await storage.clear();
+      writing.complete();
+      await write;
+
+      expect(await storage.read(), isNull);
+    });
+
+    test('clear during the first read: stays signed out', () async {
+      keystore[_key] = _stored;
+      final reading = Completer<void>();
+      when(() => platform.read(key: any(named: 'key')))
+          .thenAnswer((call) async {
+            final value = keystore[call.namedArguments[#key]! as String];
+            await reading.future;
+            return value;
+          });
+      final storage = SecureTokenStorage(platform);
+
+      final read = storage.read();
+      await storage.clear();
+      reading.complete();
+
+      expect(await read, isNull);
+      expect(await storage.read(), isNull);
+    });
+
+    test('a sign-in after the clear is kept', () async {
+      final storage = SecureTokenStorage(platform);
+      await storage.write(tokens);
+      await storage.clear();
+
+      const next = AuthTokens(accessToken: 'a2', refreshToken: 'r2');
+      await storage.write(next);
+
+      expect(await storage.read(), next);
+    });
   });
 
   test('clear deletes both tokens and the cached copy', () async {

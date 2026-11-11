@@ -50,9 +50,16 @@ class SecureTokenStorage implements TokenStorage {
   // `null` = not loaded yet; `(null,)` = loaded, signed out.
   (AuthTokens?,)? _cache;
 
+  /// Bumped by [clear]. A read or write still in flight when the session is
+  /// cleared must not put its tokens back in memory afterwards: the
+  /// keystore runs calls in order, so it ends up empty, and memory must
+  /// agree (a sign-out never comes undone).
+  int _epoch = 0;
+
   @override
   Future<AuthTokens?> read() async {
     if (_cache case (final tokens,)) return tokens;
+    final epoch = _epoch;
 
     if (_markers?.getString(_signedOutKey) != null) {
       // Signed out last time, but the keystore kept the tokens: never
@@ -79,6 +86,8 @@ class SecureTokenStorage implements TokenStorage {
       );
       await clear();
     }
+    // Cleared while reading: signed out, whatever the keystore returned.
+    if (epoch != _epoch) return null;
     _cache = (tokens,);
     return tokens;
   }
@@ -86,8 +95,12 @@ class SecureTokenStorage implements TokenStorage {
   /// Persists first and updates the in-memory copy only on success, so
   /// memory never holds tokens the keystore doesn't. Throws the
   /// [PlatformException] when the keystore refuses the write.
+  ///
+  /// A [clear] while the write runs wins: its delete is queued after the
+  /// write, so the keystore ends up empty and memory stays signed out.
   @override
   Future<void> write(AuthTokens tokens) async {
+    final epoch = _epoch;
     await _storage.write(
       key: _tokensKey,
       value: jsonEncode({
@@ -95,12 +108,14 @@ class SecureTokenStorage implements TokenStorage {
         'refreshToken': tokens.refreshToken,
       }),
     );
+    if (epoch != _epoch) return;
     _cache = (tokens,);
     await _markers?.remove(_signedOutKey);
   }
 
   @override
   Future<void> clear() async {
+    _epoch++;
     _cache = (null,);
     try {
       await _storage.delete(key: _tokensKey);
