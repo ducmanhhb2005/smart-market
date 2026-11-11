@@ -53,34 +53,71 @@ class PaginatedListView<T> extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // loadMore never throws: failures land in PaginatedState.loadMoreError.
+    void loadMore() => unawaited(ref.read(provider.notifier).loadMore());
+
     return RefreshIndicator(
-      onRefresh: () => ref.refresh(provider.future),
+      onRefresh: () async {
+        try {
+          ref.invalidate(provider);
+          await ref.read(provider.future);
+        } on Object {
+          // Shown by AsyncValueView; the indicator only needs to stop.
+        }
+      },
       child: AsyncValueView(
         value: ref.watch(provider),
         onRetry: () => ref.invalidate(provider),
         data: (state) => NotificationListener<ScrollNotification>(
           onNotification: (notification) {
             final metrics = notification.metrics;
+            // After a failure, only the retry button loads more, so
+            // scrolling offline doesn't fire a request per frame.
             if (metrics.axis == Axis.vertical &&
-                metrics.extentAfter < _loadMoreThreshold) {
-              // loadMore never throws: failures land in loadMoreError.
-              unawaited(ref.read(provider.notifier).loadMore());
+                metrics.extentAfter < _loadMoreThreshold &&
+                ref.read(provider).value?.loadMoreError == null) {
+              loadMore();
             }
             return false;
           },
-          child: _buildList(context, ref, state),
+          child: _PagedItems(
+            state: state,
+            itemBuilder: itemBuilder,
+            empty: empty,
+            header: header,
+            padding: padding,
+            spacing: spacing,
+            onRetryLoadMore: loadMore,
+          ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildList(
-    BuildContext context,
-    WidgetRef ref,
-    PaginatedState<T> state,
-  ) {
+class _PagedItems<T> extends StatelessWidget {
+  const _PagedItems({
+    required this.state,
+    required this.itemBuilder,
+    required this.empty,
+    required this.header,
+    required this.padding,
+    required this.spacing,
+    required this.onRetryLoadMore,
+  });
+
+  final PaginatedState<T> state;
+  final Widget Function(BuildContext context, T item) itemBuilder;
+  final Widget? empty;
+  final Widget? header;
+  final EdgeInsetsGeometry padding;
+  final double spacing;
+  final VoidCallback onRetryLoadMore;
+
+  @override
+  Widget build(BuildContext context) {
     final header = this.header;
-    final footer = _footer(context, ref, state);
+    final hasFooter = state.isLoadingMore || state.loadMoreError != null;
     final leading = header == null ? 0 : 1;
     final isEmpty = state.items.isEmpty;
 
@@ -89,9 +126,7 @@ class PaginatedListView<T> extends ConsumerWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: padding,
       itemCount:
-          leading +
-          (isEmpty ? 1 : state.items.length) +
-          (footer == null ? 0 : 1),
+          leading + (isEmpty ? 1 : state.items.length) + (hasFooter ? 1 : 0),
       separatorBuilder: (_, _) => SizedBox(height: spacing),
       itemBuilder: (context, index) {
         if (header != null && index == 0) return header;
@@ -100,24 +135,31 @@ class PaginatedListView<T> extends ConsumerWidget {
         if (!isEmpty && itemIndex < state.items.length) {
           return itemBuilder(context, state.items[itemIndex]);
         }
-        return footer!;
+        return _LoadMoreFooter(
+          error: state.loadMoreError,
+          onRetry: onRetryLoadMore,
+        );
       },
     );
   }
+}
 
-  Widget? _footer(
-    BuildContext context,
-    WidgetRef ref,
-    PaginatedState<T> state,
-  ) {
-    if (state.isLoadingMore) {
+/// A spinner while the next page loads, or its error with a retry button.
+class _LoadMoreFooter extends StatelessWidget {
+  const _LoadMoreFooter({required this.error, required this.onRetry});
+
+  final Object? error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final error = this.error;
+    if (error == null) {
       return const Padding(
         padding: EdgeInsets.all(AppSpacing.md),
         child: Center(child: CircularProgressIndicator()),
       );
     }
-    final error = state.loadMoreError;
-    if (error == null) return null;
 
     final l10n = AppLocalizations.of(context);
     return Column(
@@ -128,10 +170,7 @@ class PaginatedListView<T> extends ConsumerWidget {
           style: Theme.of(context).textTheme.bodySmall
               ?.copyWith(color: context.colors.dangerStrong),
         ),
-        TextButton(
-          onPressed: () => unawaited(ref.read(provider.notifier).loadMore()),
-          child: Text(l10n.actionRetry),
-        ),
+        TextButton(onPressed: onRetry, child: Text(l10n.actionRetry)),
       ],
     );
   }
