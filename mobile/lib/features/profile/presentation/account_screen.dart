@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -82,7 +84,8 @@ class AccountScreen extends ConsumerWidget {
                 child: AppButton(
                   label: l10n.profileLogout,
                   variant: AppButtonVariant.secondary,
-                  onPressed: () => _logout(context, ref),
+                  // Never throws: logout always signs out locally.
+                  onPressed: () => unawaited(_logout(context, ref)),
                 ),
               ),
             ],

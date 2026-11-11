@@ -99,13 +99,13 @@ class SessionController extends AsyncNotifier<Session> {
     return account;
   }
 
-  /// Signs out. Local tokens are cleared even when the backend call fails, so
-  /// the user is never stuck signed in.
+  /// Signs out. Never throws: local tokens are cleared whatever happens to
+  /// the backend call, so the user is never stuck signed in.
   Future<void> logout() async {
     final storage = ref.read(tokenStorageProvider);
     try {
       await ref.read(accountApiProvider).logout();
-    } on ApiException catch (error) {
+    } on Object catch (error) {
       AppLogger.debug('Logout request failed: ${error.runtimeType}');
     }
     await storage.clear();
