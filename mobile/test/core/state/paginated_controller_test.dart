@@ -131,13 +131,70 @@ void main() {
     expect(_requests, [('all', 1), ('fridge', 1)]);
   });
 
-  test('updateItems returns an undo callback', () async {
-    await firstPage();
+  group('optimistic updates', () {
+    String done(String item) => '$item done';
 
-    final undo = notifier().updateItems((items) => items.skip(1).toList());
-    expect(current().items.first, 'item-2');
+    test('updateWhere replaces matching items; undo restores them', () async {
+      await firstPage();
 
-    undo();
-    expect(current().items.first, 'item-1');
+      final undo = notifier().updateWhere((i) => i == 'item-2', done);
+      expect(current().items.take(3), ['item-1', 'item-2 done', 'item-3']);
+
+      undo();
+      expect(current().items.take(3), ['item-1', 'item-2', 'item-3']);
+    });
+
+    test('undo reverts only its own change, in any order', () async {
+      await firstPage();
+
+      final undoA = notifier().updateWhere((i) => i == 'item-1', done);
+      final undoB = notifier().updateWhere((i) => i == 'item-2', done);
+      undoA();
+      expect(current().items.take(2), ['item-1', 'item-2 done']);
+
+      undoB();
+      expect(current().items.take(2), ['item-1', 'item-2']);
+    });
+
+    test('undo after a refetch keeps the server data', () async {
+      await firstPage();
+      final undo = notifier().updateWhere((i) => i == 'item-1', done);
+
+      _all[0] = 'item-1 from server';
+      addTearDown(() => _all[0] = 'item-1');
+      await container.refresh(_itemsProvider('all').future);
+      undo();
+
+      expect(current().items.first, 'item-1 from server');
+    });
+
+    test('removeWhere removes; undo puts items back in place', () async {
+      await firstPage();
+
+      final undo = notifier().removeWhere((i) => i == 'item-2');
+      expect(current().items.take(2), ['item-1', 'item-3']);
+      expect(current().total, 44);
+
+      undo();
+      expect(current().items.take(3), ['item-1', 'item-2', 'item-3']);
+      expect(current().total, 45);
+    });
+
+    test('an update during loadMore survives, and its undo keeps the new '
+        'page', () async {
+      await firstPage();
+      _gate = Completer<void>();
+
+      final loading = notifier().loadMore();
+      final undo = notifier().updateWhere((i) => i == 'item-1', done);
+      _gate!.complete();
+      await loading;
+      expect(current().items, hasLength(40));
+      expect(current().items.first, 'item-1 done');
+
+      undo();
+      expect(current().items, hasLength(40));
+      expect(current().items.first, 'item-1');
+    });
   });
 }

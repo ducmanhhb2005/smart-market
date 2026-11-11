@@ -68,6 +68,7 @@ abstract class PaginatedController<T> extends AsyncNotifier<PaginatedState<T>> {
   }
 
   /// Loads the next page. Ignored while loading, refreshing, or at the end.
+  /// Never throws: a failure is kept in [PaginatedState.loadMoreError].
   Future<void> loadMore() async {
     final current = state.value;
     if (current == null ||
@@ -83,10 +84,13 @@ abstract class PaginatedController<T> extends AsyncNotifier<PaginatedState<T>> {
     );
     try {
       final next = await _fetchPage(current.page + 1);
-      if (!ref.mounted || generation != _generation) return;
+      // Build on the latest state: optimistic updates may have changed the
+      // items while the page was loading.
+      final latest = _stateIfStill(generation);
+      if (latest == null) return;
       state = AsyncData(
-        current.copyWith(
-          items: [...current.items, ...next.items],
+        latest.copyWith(
+          items: [...latest.items, ...next.items],
           page: next.page,
           totalPages: next.totalPages,
           total: next.total,
@@ -95,22 +99,107 @@ abstract class PaginatedController<T> extends AsyncNotifier<PaginatedState<T>> {
         ),
       );
     } on Object catch (error) {
-      if (!ref.mounted || generation != _generation) return;
+      final latest = _stateIfStill(generation);
+      if (latest == null) return;
       state = AsyncData(
-        current.copyWith(isLoadingMore: false, loadMoreError: error),
+        latest.copyWith(isLoadingMore: false, loadMoreError: error),
       );
     }
   }
 
-  /// Replaces the loaded items, for optimistic updates. Returns the undo
-  /// callback to hand back from an `OptimisticUpdate` (STATE-6).
-  VoidCallback updateItems(List<T> Function(List<T> items) update) {
-    final previous = state.value;
-    if (previous == null) return () {};
-    state = AsyncData(previous.copyWith(items: update(previous.items)));
+  /// Optimistically replaces each loaded item matching [where] with
+  /// [update]. Returns the undo callback to hand back from an
+  /// `OptimisticUpdate` (STATE-6).
+  ///
+  /// The undo only puts back the items this call replaced, and only while
+  /// they are still on the list, so it never reverts another update running
+  /// at the same time. After a refetch it does nothing: the server data wins.
+  /// [update] must return a new object (`copyWith`), not a shared constant.
+  VoidCallback updateWhere(
+    bool Function(T item) where,
+    T Function(T item) update,
+  ) {
+    final current = state.value;
+    if (current == null) return _noUndo;
+
+    // Updated item → the item it replaced. By identity, so equal items
+    // written by another update aren't reverted.
+    final originals = Map<T, T>.identity();
+    final items = <T>[];
+    for (final item in current.items) {
+      if (where(item)) {
+        final updated = update(item);
+        originals[updated] = item;
+        items.add(updated);
+      } else {
+        items.add(item);
+      }
+    }
+    if (originals.isEmpty) return _noUndo;
+    state = AsyncData(current.copyWith(items: items));
+
+    return _undo(
+      (latest) => latest.copyWith(
+        items: [for (final item in latest.items) originals[item] ?? item],
+      ),
+    );
+  }
+
+  /// Optimistically removes the loaded items matching [where]. Returns the
+  /// undo callback, which puts them back at their positions (STATE-6). Like
+  /// [updateWhere], it does nothing after a refetch.
+  VoidCallback removeWhere(bool Function(T item) where) {
+    final current = state.value;
+    if (current == null) return _noUndo;
+
+    final removed = <(int, T)>[];
+    final kept = <T>[];
+    for (final (index, item) in current.items.indexed) {
+      if (where(item)) {
+        removed.add((index, item));
+      } else {
+        kept.add(item);
+      }
+    }
+    if (removed.isEmpty) return _noUndo;
+    state = AsyncData(
+      current.copyWith(items: kept, total: current.total - removed.length),
+    );
+
+    return _undo((latest) {
+      final items = [...latest.items];
+      for (final (index, item) in removed) {
+        items.insert(index.clamp(0, items.length), item);
+      }
+      return latest.copyWith(
+        items: items,
+        total: latest.total + removed.length,
+      );
+    });
+  }
+
+  static void _noUndo() {}
+
+  /// An undo that applies [revert] to the latest state, unless the list was
+  /// refetched (or disposed) since.
+  VoidCallback _undo(
+    PaginatedState<T> Function(PaginatedState<T> latest) revert,
+  ) {
+    final generation = _generation;
     return () {
-      if (ref.mounted) state = AsyncData(previous);
+      if (_stateIfStill(generation) case final latest?) {
+        state = AsyncData(revert(latest));
+      }
     };
+  }
+
+  /// The current state, or null when the list was disposed or rebuilt since
+  /// [generation]. Reads `state` before comparing: reading it runs a pending
+  /// rebuild (after an invalidate), which bumps the generation.
+  PaginatedState<T>? _stateIfStill(int generation) {
+    if (!ref.mounted) return null;
+    final value = state.value;
+    return generation == _generation ? value : null;
   }
 
   Future<Paginated<T>> _fetchPage(int page) async {

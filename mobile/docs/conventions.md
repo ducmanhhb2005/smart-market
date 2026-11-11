@@ -74,7 +74,7 @@ State uses Riverpod 3 (`flutter_riverpod`), with providers written by hand (no `
 | STATE-3 | MUST | Every value a query provider uses to fetch is either a family argument or a watched provider (`ref.watch(activeGroupIdProvider)`). Never `ref.read` inside a provider's body. Family arguments are `freezed` params classes or primitives, so equality works. |
 | STATE-4 | MUST | Data that belongs to a family group watches `activeGroupIdProvider` (or uses the group-scoped helper in `core/state/`), so switching groups refetches it and never shows the previous group's data. |
 | STATE-5 | MUST | Writes go through the mutation helper in `core/state/` (`MutationController`), never by calling the API from a widget. The mutation declares what it invalidates next to its definition in `<resource>_providers.dart`; widgets don't call `ref.invalidate` for server data. UI reactions (navigation, toast, closing a sheet, resetting a form) go at the call site. |
-| STATE-6 | MUST | An optimistic update must roll back on error and surface the error. The UI never shows unsaved data as if it were saved. |
+| STATE-6 | MUST | An optimistic update must roll back on error and surface the error. The UI never shows unsaved data as if it were saved. Use `updateWhere` / `removeWhere` on the `PaginatedController`: their undo reverts only that change, so concurrent updates and refetched data are kept. |
 | STATE-7 | MUST | Paged lists use `PaginatedController` and `PaginatedListView` from `core/state/` and `ui/`. Don't reimplement page tracking, `hasMore` or load-more guards in a feature. |
 | STATE-8 | MUST | Widgets render `AsyncValue` through `AsyncValueView` (or an exhaustive `switch` when the layout needs it). Errors are shown with the message from `ErrorMessageMapper`, never `error.toString()`. |
 | STATE-9 | MUST | `ref.watch` in `build`, `ref.read` in callbacks, `ref.listen` for side effects (navigation, toasts). Never `ref.read` in `build`, never `ref.watch` in callbacks. After an `await` in a `Notifier`, check `ref.mounted` before touching state. |
@@ -122,7 +122,7 @@ final markEatenMutation = mutationFamilyProvider<String, bool, FoodResponse>(
   (ref, id, eaten) => ref.read(foodApiProvider).markEaten(id, eaten),
   optimistic: (ref, id, eaten) => ref
       .read(foodPagesProvider(const FoodFilter()).notifier)
-      .updateItems((items) => [for (final f in items) f.id == id ? f.copyWith(eaten: eaten) : f]),
+      .updateWhere((f) => f.id == id, (f) => f.copyWith(eaten: eaten)),
   invalidates: (id) => [foodPagesProvider, foodDetailProvider(id)],
 );
 ```

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:smart_market/core/error/error_message.dart';
@@ -61,7 +63,8 @@ class PaginatedListView<T> extends ConsumerWidget {
             final metrics = notification.metrics;
             if (metrics.axis == Axis.vertical &&
                 metrics.extentAfter < _loadMoreThreshold) {
-              ref.read(provider.notifier).loadMore();
+              // loadMore never throws: failures land in loadMoreError.
+              unawaited(ref.read(provider.notifier).loadMore());
             }
             return false;
           },
@@ -126,7 +129,7 @@ class PaginatedListView<T> extends ConsumerWidget {
               ?.copyWith(color: context.colors.dangerStrong),
         ),
         TextButton(
-          onPressed: () => ref.read(provider.notifier).loadMore(),
+          onPressed: () => unawaited(ref.read(provider.notifier).loadMore()),
           child: Text(l10n.actionRetry),
         ),
       ],
