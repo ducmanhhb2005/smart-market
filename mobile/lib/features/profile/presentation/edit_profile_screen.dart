@@ -32,7 +32,14 @@ class EditProfileScreen extends ConsumerWidget {
                 onRetry: () => ref.invalidate(myProfileProvider),
                 // A failed background refetch must not drop unsaved edits.
                 keepDataOnError: true,
-                data: (profile) => _ProfileForm(profile: profile),
+                // Reached by a link while the account has no profile: the
+                // backend can't create one, so there is nothing to save to.
+                data: (profile) => profile == null
+                    ? EmptyState(
+                        icon: Icons.person_off_outlined,
+                        message: l10n.profileNotCreated,
+                      )
+                    : _ProfileForm(profile: profile),
               ),
             ),
           ],

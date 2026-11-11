@@ -34,6 +34,24 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('without a profile, editing is off and says why', (tester) async {
+    await pumpApp(
+      tester,
+      signedIn: true,
+      overrides: [
+        profileApiProvider.overrideWithValue(
+          FakeProfileApi(latency: Duration.zero),
+        ),
+      ],
+      location: AppRoutes.account,
+    );
+
+    expect(find.text(l10n.profileNotCreated), findsOneWidget);
+    await tester.tap(find.text(l10n.profileEdit));
+    await tester.pumpAndSettle();
+    expect(find.byType(AccountScreen), findsOneWidget);
+  });
+
   testWidgets('shows the profile name and email', (tester) async {
     await openAccount(tester);
 

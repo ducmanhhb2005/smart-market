@@ -237,6 +237,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get profileEditSubtitle => 'Họ tên, ngày sinh và thông tin cá nhân';
 
   @override
+  String get profileNotCreated =>
+      'Tài khoản này chưa có hồ sơ nên chưa sửa được.';
+
+  @override
   String get profileLogout => 'Đăng xuất';
 
   @override

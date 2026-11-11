@@ -88,3 +88,17 @@ Riverpod 3 with hand-written providers:
 Most backend endpoints the features need don't exist yet; build the screen
 against a `Fake<Resource>Api` (see `features/profile/profile_api.dart`) and switch
 to the HTTP one when the endpoint lands.
+
+## Backend gaps
+
+Where the live backend (`api/`) doesn't match the contract the app and its
+fakes follow yet. Reported to the API team; the app is built for the contract.
+
+| Gap | Effect in the app |
+|---|---|
+| `LoginDto` doesn't accept the device fields (`deviceFingerprint`, `deviceType`, `deviceName`) and `forbidNonWhitelisted` is on | The app doesn't send them; no per-device sessions |
+| Validation errors come back as `HTTP_ERROR` without per-field details | Forms validate locally first; a server-side field error shows as a general message |
+| A missing profile answers `500 INTERNAL_SERVER_ERROR` instead of `404 USER_PROFILE_NOT_FOUND`, and no profile row is ever created | Account and Edit profile show an error for every real user |
+| No endpoint verifies a `pending` account's email | A new account can't sign in until it is activated in the database |
+| Email and username conflicts share the code `CONFLICT` | Sign-up says "email or username already in use" |
+| No group, fridge, shopping, meal, recipe, statistics, notification or upload APIs | Those features run on fakes only |

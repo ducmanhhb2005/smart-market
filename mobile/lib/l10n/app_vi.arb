@@ -106,6 +106,7 @@
   "profileTitle": "Tài khoản của tôi",
   "profileEdit": "Sửa hồ sơ",
   "profileEditSubtitle": "Họ tên, ngày sinh và thông tin cá nhân",
+  "profileNotCreated": "Tài khoản này chưa có hồ sơ nên chưa sửa được.",
   "profileLogout": "Đăng xuất",
   "profileLogoutConfirm": "Đăng xuất khỏi tài khoản này?",
   "profileEditTitle": "Chỉnh sửa hồ sơ",

@@ -71,11 +71,17 @@ class AccountScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.xl),
               Padding(
                 padding: AppSpacing.pagePadding,
+                // Only an existing profile can be edited: the backend has no
+                // endpoint to create one, so saving would fail.
                 child: AppListTile(
                   icon: Icons.edit_outlined,
                   title: l10n.profileEdit,
-                  subtitle: l10n.profileEditSubtitle,
-                  onTap: () => context.push(AppRoutes.accountEdit),
+                  subtitle: profile.hasValue && profile.value == null
+                      ? l10n.profileNotCreated
+                      : l10n.profileEditSubtitle,
+                  onTap: profile.value == null
+                      ? null
+                      : () => context.push(AppRoutes.accountEdit),
                 ),
               ),
               const SizedBox(height: AppSpacing.xxl),

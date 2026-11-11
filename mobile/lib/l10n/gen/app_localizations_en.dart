@@ -236,6 +236,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileEditSubtitle => 'Name, birthday and personal details';
 
   @override
+  String get profileNotCreated => 'This account has no profile to edit yet.';
+
+  @override
   String get profileLogout => 'Sign out';
 
   @override

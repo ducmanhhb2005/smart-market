@@ -488,6 +488,12 @@ abstract class AppLocalizations {
   /// **'Họ tên, ngày sinh và thông tin cá nhân'**
   String get profileEditSubtitle;
 
+  /// No description provided for @profileNotCreated.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tài khoản này chưa có hồ sơ nên chưa sửa được.'**
+  String get profileNotCreated;
+
   /// No description provided for @profileLogout.
   ///
   /// In vi, this message translates to:

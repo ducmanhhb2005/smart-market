@@ -73,6 +73,7 @@
   "profileTitle": "My account",
   "profileEdit": "Edit profile",
   "profileEditSubtitle": "Name, birthday and personal details",
+  "profileNotCreated": "This account has no profile to edit yet.",
   "profileLogout": "Sign out",
   "profileLogoutConfirm": "Sign out of this account?",
   "profileEditTitle": "Edit profile",

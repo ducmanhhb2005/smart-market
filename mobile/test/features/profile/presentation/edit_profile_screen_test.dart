@@ -60,6 +60,24 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('opened without a profile: explains, no form to save', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      signedIn: true,
+      overrides: [
+        profileApiProvider.overrideWithValue(
+          FakeProfileApi(latency: Duration.zero),
+        ),
+      ],
+      location: AppRoutes.accountEdit,
+    );
+
+    expect(find.text(l10n.profileNotCreated), findsOneWidget);
+    expect(find.text(l10n.actionSave), findsNothing);
+  });
+
   testWidgets('shows the stored profile', (tester) async {
     await openEditor(tester);
 
