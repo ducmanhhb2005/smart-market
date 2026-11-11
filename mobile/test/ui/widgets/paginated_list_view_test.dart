@@ -115,4 +115,29 @@ void main() {
     expect(requestedPages, [1, 2, 2, 3]);
     expect(find.text('Món 44'), findsOneWidget);
   });
+
+  testWidgets('pull-to-refresh reloads page 1', (tester) async {
+    await pumpList(tester);
+    total = 3;
+
+    await tester.fling(find.text('Món 0'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+
+    expect(requestedPages, [1, 1]);
+    expect(find.text('Món 2'), findsOneWidget);
+    expect(find.text('Món 3'), findsNothing);
+  });
+
+  testWidgets('a failed pull-to-refresh shows the error, without an '
+      'uncaught error', (tester) async {
+    await pumpList(tester);
+    failingPages = {1};
+
+    await tester.fling(find.text('Món 0'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text(l10n.errorNetwork), findsOneWidget);
+    expect(find.byType(RefreshProgressIndicator), findsNothing);
+  });
 }

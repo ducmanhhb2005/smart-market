@@ -62,4 +62,24 @@ void main() {
 
     expect(find.byType(AppNavigationBar), findsOneWidget);
   });
+
+  testWidgets('the offline error fits a small screen with large text', (
+    tester,
+  ) async {
+    final api = _MockAccountApi();
+    when(api.getCurrentUser)
+        .thenAnswer((_) async => throw const NetworkException());
+
+    await pumpApp(
+      tester,
+      signedIn: true,
+      overrides: [accountApiProvider.overrideWithValue(api)],
+    );
+    useSmallScreenWithLargeText(tester);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.text(l10n.actionRetry));
+    expect(find.text(l10n.actionRetry), findsOneWidget);
+  });
 }

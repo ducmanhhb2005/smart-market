@@ -83,6 +83,17 @@ void usePhoneScreen(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+/// The worst layout case to check overflow fixes against (TEST-4): a small
+/// phone (320×568) with the system text size at 200%.
+void useSmallScreenWithLargeText(WidgetTester tester) {
+  tester.view
+    ..physicalSize = const Size(320 * 2, 568 * 2)
+    ..devicePixelRatio = 2;
+  tester.platformDispatcher.textScaleFactorTestValue = 2;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+}
+
 /// Wraps [child] with the app theme and Vietnamese localization.
 Widget testApp(Widget child) {
   return MaterialApp(

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_market/app/router/routes.dart';
 import 'package:smart_market/core/auth/auth.dart';
+import 'package:smart_market/core/network/network.dart';
 import 'package:smart_market/features/auth/presentation/login_screen.dart';
+import 'package:smart_market/features/profile/dto.dart';
 import 'package:smart_market/features/profile/presentation/account_screen.dart';
 import 'package:smart_market/features/profile/profile_api.dart';
 import 'package:smart_market/l10n/gen/app_localizations.dart';
@@ -75,4 +77,50 @@ void main() {
       const Session.unauthenticated(),
     );
   });
+
+  testWidgets('a failed pull-to-refresh shows the error, without an '
+      'uncaught error', (tester) async {
+    final api = _FlakyProfileApi();
+    await pumpApp(
+      tester,
+      signedIn: true,
+      overrides: [profileApiProvider.overrideWithValue(api)],
+      location: AppRoutes.account,
+    );
+    expect(find.text('Nguyễn Minh Anh'), findsOneWidget);
+
+    api.offline = true;
+    await tester.fling(
+      find.text(l10n.profileTitle),
+      const Offset(0, 400),
+      1000,
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text(l10n.errorNetwork), findsOneWidget);
+    expect(find.byType(RefreshProgressIndicator), findsNothing);
+  });
+}
+
+/// The seeded fake profiles, failing with [NetworkException] while
+/// [offline].
+class _FlakyProfileApi implements ProfileApi {
+  final _profiles = FakeProfileApi.seeded(latency: Duration.zero);
+  bool offline = false;
+
+  @override
+  Future<UserProfileResponse> getByUserId(
+    String userId, {
+    CancelToken? cancelToken,
+  }) async {
+    if (offline) throw const NetworkException();
+    return _profiles.getByUserId(userId, cancelToken: cancelToken);
+  }
+
+  @override
+  Future<UserProfileResponse> update(
+    String userId,
+    UpdateUserProfileRequest dto,
+  ) => _profiles.update(userId, dto);
 }
