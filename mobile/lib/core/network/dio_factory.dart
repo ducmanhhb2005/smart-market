@@ -1,10 +1,16 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:smart_market/core/config/app_config.dart';
 import 'package:smart_market/core/network/http_log_interceptor.dart';
 
+/// The transport under every dio instance. Null (the default) uses dio's
+/// own; tests override it with a fake adapter, so the real HTTP stack
+/// (interceptors, refresh, API classes) runs without a network (TEST-7).
+final httpAdapterProvider = Provider<HttpClientAdapter?>((ref) => null);
+
 /// Creates the dio instance behind an `HttpClient`, with the base URL,
 /// timeouts and (debug only) logging. Auth is added by the caller.
-Dio createDio(AppConfig config) {
+Dio createDio(AppConfig config, {HttpClientAdapter? adapter}) {
   final dio = Dio(
     BaseOptions(
       baseUrl: config.apiBaseUrl,
@@ -15,6 +21,7 @@ Dio createDio(AppConfig config) {
       responseType: ResponseType.json,
     ),
   );
+  if (adapter != null) dio.httpClientAdapter = adapter;
   if (config.logHttp) dio.interceptors.add(HttpLogInterceptor());
   return dio;
 }

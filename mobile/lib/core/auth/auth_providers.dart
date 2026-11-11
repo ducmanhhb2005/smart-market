@@ -25,7 +25,10 @@ final authEventsProvider = Provider<AuthEvents>((ref) {
 /// [HttpClient] without the auth interceptor, for the unauthenticated auth
 /// endpoints. Feature code uses `httpClientProvider` instead.
 final publicHttpClientProvider = Provider<HttpClient>((ref) {
-  final dio = createDio(ref.watch(appConfigProvider));
+  final dio = createDio(
+    ref.watch(appConfigProvider),
+    adapter: ref.watch(httpAdapterProvider),
+  );
   ref.onDispose(dio.close);
   return HttpClient(dio);
 });

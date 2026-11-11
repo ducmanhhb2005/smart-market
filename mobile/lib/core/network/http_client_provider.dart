@@ -7,7 +7,10 @@ import 'package:smart_market/core/network/http_client.dart';
 
 /// The authenticated [HttpClient] every API class receives (HTTP-2).
 final httpClientProvider = Provider<HttpClient>((ref) {
-  final dio = createDio(ref.watch(appConfigProvider));
+  final dio = createDio(
+    ref.watch(appConfigProvider),
+    adapter: ref.watch(httpAdapterProvider),
+  );
   // First, so the logger and other interceptors see the final headers.
   dio.interceptors.insert(
     0,
