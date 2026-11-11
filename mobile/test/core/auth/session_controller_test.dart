@@ -1,0 +1,177 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:smart_market/core/auth/account_api.dart';
+import 'package:smart_market/core/auth/auth_dto.dart';
+import 'package:smart_market/core/auth/auth_events.dart';
+import 'package:smart_market/core/auth/auth_providers.dart';
+import 'package:smart_market/core/auth/auth_tokens.dart';
+import 'package:smart_market/core/auth/fake_auth_backend.dart';
+import 'package:smart_market/core/auth/session.dart';
+import 'package:smart_market/core/auth/session_controller.dart';
+import 'package:smart_market/core/auth/token_storage.dart';
+import 'package:smart_market/core/network/api_exception.dart';
+
+import '../../support/test_app.dart';
+
+class _MockAccountApi extends Mock implements AccountApi {}
+
+void main() {
+  late FakeAuthBackend backend;
+  late InMemoryTokenStorage storage;
+
+  setUp(() {
+    backend = FakeAuthBackend.seeded(latency: Duration.zero);
+    storage = InMemoryTokenStorage();
+  });
+
+  ProviderContainer container({List<Object> extra = const []}) {
+    return createContainer(
+      overrides: [
+        ...baseOverrides(authBackend: backend, tokenStorage: storage),
+        for (final override in extra)
+          if (override is AccountApi)
+            accountApiProvider.overrideWithValue(override),
+      ],
+    );
+  }
+
+  const demo = LoginRequest(
+    email: FakeAuthBackend.demoEmail,
+    password: FakeAuthBackend.demoPassword,
+  );
+
+  test('starts signed out without stored tokens', () async {
+    final session = await container().read(sessionControllerProvider.future);
+
+    expect(session, const Session.unauthenticated());
+  });
+
+  test('login stores tokens and authenticates', () async {
+    final c = container();
+    await c.read(sessionControllerProvider.future);
+
+    await c.read(sessionControllerProvider.notifier).login(demo);
+
+    final session = c.read(sessionControllerProvider).value;
+    expect(session, isA<Authenticated>());
+    expect(await storage.read(), isNotNull);
+    expect(c.read(currentUserIdProvider), 'user-1');
+  });
+
+  test('wrong password throws and stays signed out', () async {
+    final c = container();
+    await c.read(sessionControllerProvider.future);
+
+    await expectLater(
+      c
+          .read(sessionControllerProvider.notifier)
+          .login(demo.copyWith(password: 'wrong-password')),
+      throwsA(
+        isA<UnauthorizedException>().having(
+          (e) => e.code,
+          'code',
+          ApiErrorCodes.invalidCredentials,
+        ),
+      ),
+    );
+    expect(c.read(sessionControllerProvider).value, isA<Unauthenticated>());
+    expect(await storage.read(), isNull);
+  });
+
+  test('restores the session from stored tokens', () async {
+    final tokens = await backend.login(demo.email, demo.password);
+    await storage.write(
+      AuthTokens(
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+      ),
+    );
+
+    final session = await container().read(sessionControllerProvider.future);
+
+    expect(session, isA<Authenticated>());
+  });
+
+  test('stored tokens the backend rejects end as expired', () async {
+    await storage.write(
+      const AuthTokens(accessToken: 'stale', refreshToken: 'stale'),
+    );
+
+    final session = await container().read(sessionControllerProvider.future);
+
+    expect(session, const Session.unauthenticated(expired: true));
+    expect(await storage.read(), isNull);
+  });
+
+  test('restore fails (not signs out) when offline', () async {
+    await storage.write(const AuthTokens(accessToken: 'a', refreshToken: 'r'));
+    final api = _MockAccountApi();
+    when(api.me).thenThrow(const NetworkException());
+    final c = container(extra: [api]);
+
+    await expectLater(
+      c.read(sessionControllerProvider.future),
+      throwsA(isA<NetworkException>()),
+    );
+    expect(await storage.read(), isNotNull);
+  });
+
+  test('logout clears tokens even if the backend call fails', () async {
+    final api = _MockAccountApi();
+    when(
+      api.me,
+    ).thenAnswer((_) async => backend.me((await storage.read())!.accessToken));
+    when(api.logout).thenThrow(const ServerException());
+    final c = container(extra: [api]);
+    await c.read(sessionControllerProvider.future);
+    await c.read(sessionControllerProvider.notifier).login(demo);
+
+    await c.read(sessionControllerProvider.notifier).logout();
+
+    expect(
+      c.read(sessionControllerProvider).value,
+      const Session.unauthenticated(),
+    );
+    expect(await storage.read(), isNull);
+    expect(c.read(currentUserIdProvider), isNull);
+  });
+
+  test('a session expired event signs out with expired: true', () async {
+    final c = container();
+    await c.read(sessionControllerProvider.future);
+    await c.read(sessionControllerProvider.notifier).login(demo);
+
+    c.read(authEventsProvider).emit(AuthEvent.sessionExpired);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(
+      c.read(sessionControllerProvider).value,
+      const Session.unauthenticated(expired: true),
+    );
+  });
+
+  test('register creates the account and signs in', () async {
+    final c = container();
+    await c.read(sessionControllerProvider.future);
+
+    await c
+        .read(sessionControllerProvider.notifier)
+        .register(
+          const RegisterRequest(
+            email: 'new@family.vn',
+            password: 'password123',
+          ),
+        );
+
+    final session = c.read(sessionControllerProvider).value;
+    expect(
+      session,
+      isA<Authenticated>().having(
+        (s) => s.user.email,
+        'email',
+        'new@family.vn',
+      ),
+    );
+  });
+}

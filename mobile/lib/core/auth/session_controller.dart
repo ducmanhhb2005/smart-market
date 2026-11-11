@@ -1,0 +1,113 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:smart_market/core/auth/account_api.dart';
+import 'package:smart_market/core/auth/auth_dto.dart';
+import 'package:smart_market/core/auth/auth_events.dart';
+import 'package:smart_market/core/auth/auth_providers.dart';
+import 'package:smart_market/core/auth/auth_tokens.dart';
+import 'package:smart_market/core/auth/session.dart';
+import 'package:smart_market/core/config/app_config.dart';
+import 'package:smart_market/core/logging/app_logger.dart';
+import 'package:smart_market/core/network/api_exception.dart';
+import 'package:smart_market/core/network/http_client_provider.dart';
+
+final accountApiProvider = Provider<AccountApi>((ref) {
+  if (ref.watch(appConfigProvider).useFakeApi) {
+    return FakeAccountApi(
+      ref.watch(fakeAuthBackendProvider),
+      ref.watch(tokenStorageProvider),
+    );
+  }
+  return HttpAccountApi(ref.watch(httpClientProvider));
+});
+
+/// The current [Session]. Loading while the stored session is being restored
+/// at startup; the router shows the splash screen meanwhile.
+final sessionControllerProvider =
+    AsyncNotifierProvider<SessionController, Session>(SessionController.new);
+
+/// The signed-in user's id, or null. User-scoped providers watch this so they
+/// rebuild, and drop the previous user's data, when the user changes (STATE-14).
+final currentUserIdProvider = Provider<String?>((ref) {
+  return ref.watch(
+    sessionControllerProvider.select(
+      (session) => switch (session.value) {
+        Authenticated(:final user) => user.id,
+        _ => null,
+      },
+    ),
+  );
+});
+
+/// Signs in, out and restores the session. The only writer of tokens besides
+/// the token refresher.
+class SessionController extends AsyncNotifier<Session> {
+  @override
+  Future<Session> build() async {
+    final storage = ref.watch(tokenStorageProvider);
+    final accountApi = ref.watch(accountApiProvider);
+    final subscription = ref
+        .watch(authEventsProvider)
+        .stream
+        .listen(_onAuthEvent);
+    ref.onDispose(subscription.cancel);
+
+    if (await storage.read() == null) return const Session.unauthenticated();
+
+    try {
+      return Session.authenticated(await accountApi.me());
+    } on UnauthorizedException {
+      await storage.clear();
+      return const Session.unauthenticated(expired: true);
+    }
+  }
+
+  /// Signs in. Throws the [ApiException] on failure (wrong password is
+  /// `UnauthorizedException` with code `INVALID_CREDENTIALS`).
+  Future<void> login(LoginRequest dto) async {
+    final storage = ref.read(tokenStorageProvider);
+    final response = await ref.read(authApiProvider).login(dto);
+    await storage.write(
+      AuthTokens(
+        accessToken: response.accessToken,
+        refreshToken: response.refreshToken,
+      ),
+    );
+
+    final UserResponse user;
+    try {
+      user = await ref.read(accountApiProvider).me();
+    } on Object {
+      await storage.clear();
+      rethrow;
+    }
+    if (ref.mounted) state = AsyncData(Session.authenticated(user));
+  }
+
+  /// Creates the account, then signs in with it.
+  Future<void> register(RegisterRequest dto) async {
+    await ref.read(authApiProvider).register(dto);
+    await login(LoginRequest(email: dto.email, password: dto.password));
+  }
+
+  /// Signs out. Local tokens are cleared even when the backend call fails, so
+  /// the user is never stuck signed in.
+  Future<void> logout() async {
+    final storage = ref.read(tokenStorageProvider);
+    try {
+      await ref.read(accountApiProvider).logout();
+    } on ApiException catch (error) {
+      AppLogger.debug('Logout request failed: ${error.runtimeType}');
+    }
+    await storage.clear();
+    if (ref.mounted) state = const AsyncData(Session.unauthenticated());
+  }
+
+  void _onAuthEvent(AuthEvent event) {
+    switch (event) {
+      case AuthEvent.sessionExpired:
+        state = const AsyncData(Session.unauthenticated(expired: true));
+    }
+  }
+}
