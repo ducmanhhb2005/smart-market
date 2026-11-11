@@ -52,11 +52,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const HomeScreen(),
                 routes: [
                   GoRoute(
-                    path: 'account',
+                    path: AppRoutes.accountSegment,
                     builder: (context, state) => const AccountScreen(),
                     routes: [
                       GoRoute(
-                        path: 'edit',
+                        path: AppRoutes.accountEditSegment,
                         builder: (context, state) => const EditProfileScreen(),
                       ),
                     ],
