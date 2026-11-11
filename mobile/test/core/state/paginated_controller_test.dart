@@ -1,0 +1,143 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:smart_market/core/network/api_exception.dart';
+import 'package:smart_market/core/network/paginated.dart';
+import 'package:smart_market/core/state/paginated_controller.dart';
+
+/// 45 items, served 20 per page.
+final _all = [for (var i = 1; i <= 45; i++) 'item-$i'];
+final _requests = <(String, int)>[];
+Object? _failPage;
+Completer<void>? _gate;
+
+final _itemsProvider = paginatedProvider<String, String>((ref, filter) {
+  return (request, cancelToken) async {
+    _requests.add((filter, request.page));
+    await _gate?.future;
+    if (_failPage == request.page) throw const NetworkException();
+    final start = (request.page - 1) * request.limit;
+    return Paginated(
+      items: _all.skip(start).take(request.limit).toList(),
+      page: request.page,
+      limit: request.limit,
+      total: _all.length,
+      totalPages: (_all.length / request.limit).ceil(),
+    );
+  };
+});
+
+void main() {
+  late ProviderContainer container;
+
+  setUp(() {
+    _requests.clear();
+    _failPage = null;
+    _gate = null;
+    container = ProviderContainer.test();
+  });
+
+  Future<PaginatedState<String>> firstPage([String filter = 'all']) {
+    container.listen(_itemsProvider(filter), (_, _) {});
+    return container.read(_itemsProvider(filter).future);
+  }
+
+  PaginatedController<String> notifier([String filter = 'all']) =>
+      container.read(_itemsProvider(filter).notifier);
+
+  PaginatedState<String> current([String filter = 'all']) =>
+      container.read(_itemsProvider(filter)).requireValue;
+
+  test('loads the first page', () async {
+    final state = await firstPage();
+
+    expect(state.items, _all.take(20));
+    expect(state.page, 1);
+    expect(state.total, 45);
+    expect(state.hasMore, isTrue);
+  });
+
+  test('loadMore appends until the last page', () async {
+    await firstPage();
+
+    await notifier().loadMore();
+    await notifier().loadMore();
+    await notifier().loadMore(); // past the end: ignored
+
+    expect(current().items, _all);
+    expect(current().hasMore, isFalse);
+    expect(_requests.map((r) => r.$2), [1, 2, 3]);
+  });
+
+  test('concurrent loadMore calls fetch the next page once', () async {
+    await firstPage();
+    _gate = Completer<void>();
+
+    final first = notifier().loadMore();
+    final second = notifier().loadMore();
+    expect(current().isLoadingMore, isTrue);
+    _gate!.complete();
+    await Future.wait([first, second]);
+
+    expect(_requests.map((r) => r.$2), [1, 2]);
+    expect(current().items, hasLength(40));
+  });
+
+  test('a failed loadMore keeps loaded items and can be retried', () async {
+    await firstPage();
+    _failPage = 2;
+
+    await notifier().loadMore();
+
+    expect(current().items, hasLength(20));
+    expect(current().loadMoreError, isA<NetworkException>());
+    expect(current().isLoadingMore, isFalse);
+
+    _failPage = null;
+    await notifier().loadMore();
+    expect(current().items, hasLength(40));
+    expect(current().loadMoreError, isNull);
+  });
+
+  test('refresh restarts from page 1', () async {
+    await firstPage();
+    await notifier().loadMore();
+
+    final refreshed = await container.refresh(_itemsProvider('all').future);
+
+    expect(refreshed.items, hasLength(20));
+    expect(refreshed.page, 1);
+  });
+
+  test('a loadMore started before a refresh is dropped', () async {
+    await firstPage();
+    _gate = Completer<void>();
+    final pending = notifier().loadMore();
+
+    container.invalidate(_itemsProvider('all'));
+    _gate!.complete();
+    await pending;
+    final state = await container.read(_itemsProvider('all').future);
+
+    expect(state.items, hasLength(20));
+    expect(state.page, 1);
+  });
+
+  test('each filter has its own list', () async {
+    await firstPage('all');
+    await firstPage('fridge');
+
+    expect(_requests, [('all', 1), ('fridge', 1)]);
+  });
+
+  test('updateItems returns an undo callback', () async {
+    await firstPage();
+
+    final undo = notifier().updateItems((items) => items.skip(1).toList());
+    expect(current().items.first, 'item-2');
+
+    undo();
+    expect(current().items.first, 'item-1');
+  });
+}
