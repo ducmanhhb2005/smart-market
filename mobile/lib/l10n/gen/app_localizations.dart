@@ -161,8 +161,8 @@ abstract class AppLocalizations {
   /// No description provided for @stateLoadMoreFailed.
   ///
   /// In vi, this message translates to:
-  /// **'Không tải được thêm'**
-  String get stateLoadMoreFailed;
+  /// **'Không tải được thêm. {reason}'**
+  String stateLoadMoreFailed(String reason);
 
   /// No description provided for @offlineBanner.
   ///
@@ -443,8 +443,8 @@ abstract class AppLocalizations {
   /// No description provided for @authRestoreFailed.
   ///
   /// In vi, this message translates to:
-  /// **'Không khôi phục được phiên đăng nhập.'**
-  String get authRestoreFailed;
+  /// **'Không khôi phục được phiên đăng nhập. {reason}'**
+  String authRestoreFailed(String reason);
 
   /// No description provided for @authRegisteredPending.
   ///

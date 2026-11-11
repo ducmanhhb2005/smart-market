@@ -12,7 +12,10 @@
   "actionLoadMore": "Tải thêm",
 
   "stateEmpty": "Chưa có dữ liệu",
-  "stateLoadMoreFailed": "Không tải được thêm",
+  "stateLoadMoreFailed": "Không tải được thêm. {reason}",
+  "@stateLoadMoreFailed": {
+    "placeholders": { "reason": { "type": "String" } }
+  },
   "offlineBanner": "Mất kết nối mạng. Dữ liệu có thể chưa mới nhất.",
   "confirmDeleteTitle": "Xoá {item}?",
   "@confirmDeleteTitle": {
@@ -84,7 +87,10 @@
   "authRegister": "Tạo tài khoản",
   "authHaveAccount": "Đã có tài khoản? Đăng nhập",
   "authSessionExpired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
-  "authRestoreFailed": "Không khôi phục được phiên đăng nhập.",
+  "authRestoreFailed": "Không khôi phục được phiên đăng nhập. {reason}",
+  "@authRestoreFailed": {
+    "placeholders": { "reason": { "type": "String" } }
+  },
   "authRegisteredPending": "Đã tạo tài khoản. Vui lòng xác thực email rồi đăng nhập.",
   "authFakeApiHint": "Chế độ dữ liệu thử: {email} / {password}",
   "@authFakeApiHint": {

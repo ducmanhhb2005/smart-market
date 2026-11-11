@@ -123,7 +123,7 @@ class PaginatedListView<T> extends ConsumerWidget {
     return Column(
       children: [
         Text(
-          '${l10n.stateLoadMoreFailed}. ${errorMessageOf(error, l10n)}',
+          l10n.stateLoadMoreFailed(errorMessageOf(error, l10n)),
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodySmall
               ?.copyWith(color: context.colors.dangerStrong),

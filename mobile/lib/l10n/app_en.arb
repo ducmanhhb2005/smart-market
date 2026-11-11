@@ -12,7 +12,7 @@
   "actionLoadMore": "Load more",
 
   "stateEmpty": "Nothing here yet",
-  "stateLoadMoreFailed": "Couldn't load more",
+  "stateLoadMoreFailed": "Couldn't load more. {reason}",
   "offlineBanner": "You're offline. Data may be out of date.",
   "confirmDeleteTitle": "Delete {item}?",
   "confirmDeleteMessage": "This can't be undone.",
@@ -63,7 +63,7 @@
   "authRegister": "Create account",
   "authHaveAccount": "Already have an account? Sign in",
   "authSessionExpired": "Your session has expired. Please sign in again.",
-  "authRestoreFailed": "Couldn't restore your session.",
+  "authRestoreFailed": "Couldn't restore your session. {reason}",
   "authRegisteredPending": "Account created. Verify your email, then sign in.",
   "authFakeApiHint": "Demo data mode: {email} / {password}",
 

@@ -40,7 +40,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stateEmpty => 'Nothing here yet';
 
   @override
-  String get stateLoadMoreFailed => 'Couldn\'t load more';
+  String stateLoadMoreFailed(String reason) {
+    return 'Couldn\'t load more. $reason';
+  }
 
   @override
   String get offlineBanner => 'You\'re offline. Data may be out of date.';
@@ -203,7 +205,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your session has expired. Please sign in again.';
 
   @override
-  String get authRestoreFailed => 'Couldn\'t restore your session.';
+  String authRestoreFailed(String reason) {
+    return 'Couldn\'t restore your session. $reason';
+  }
 
   @override
   String get authRegisteredPending =>

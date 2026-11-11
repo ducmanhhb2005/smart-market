@@ -40,7 +40,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get stateEmpty => 'Chưa có dữ liệu';
 
   @override
-  String get stateLoadMoreFailed => 'Không tải được thêm';
+  String stateLoadMoreFailed(String reason) {
+    return 'Không tải được thêm. $reason';
+  }
 
   @override
   String get offlineBanner => 'Mất kết nối mạng. Dữ liệu có thể chưa mới nhất.';
@@ -203,7 +205,9 @@ class AppLocalizationsVi extends AppLocalizations {
       'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
 
   @override
-  String get authRestoreFailed => 'Không khôi phục được phiên đăng nhập.';
+  String authRestoreFailed(String reason) {
+    return 'Không khôi phục được phiên đăng nhập. $reason';
+  }
 
   @override
   String get authRegisteredPending =>
