@@ -3,7 +3,12 @@ import 'package:flutter/widgets.dart';
 /// Spacing scale from the Figma file (UI-2). Screens use [page] as side padding.
 abstract final class AppSpacing {
   static const xxs = 4.0;
+
+  /// Off-scale steps used inside small components (badge and nav item
+  /// padding, the gap under a field label, pill padding).
+  static const xxsPlus = 6.0;
   static const xs = 8.0;
+  static const xsPlus = 10.0;
   static const sm = 12.0;
   static const md = 16.0;
   static const lg = 20.0;
@@ -43,9 +48,6 @@ abstract final class AppSizes {
 
   /// Square icon tiles in list rows.
   static const iconTile = 52.0;
-
-  /// The back button square.
-  static const backButton = 44.0;
 
   /// Minimum tap target (UI-8).
   static const minTapTarget = 48.0;

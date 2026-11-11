@@ -39,7 +39,7 @@ class StatusBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs - 2,
+        vertical: AppSpacing.xxsPlus,
       ),
       decoration: BoxDecoration(
         color: background,

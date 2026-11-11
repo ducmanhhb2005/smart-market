@@ -56,7 +56,7 @@ class FilterPills<T> extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.lg,
-                        vertical: AppSpacing.sm - 2,
+                        vertical: AppSpacing.xsPlus,
                       ),
                       child: Text(
                         option.label,

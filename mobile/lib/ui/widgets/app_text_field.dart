@@ -59,7 +59,7 @@ class AppTextField extends StatelessWidget {
         // separate text, so screen readers don't read a bare "text field"
         // (UI-8). A suffix button keeps its own node.
         ExcludeSemantics(child: Text(label, style: textTheme.labelMedium)),
-        const SizedBox(height: AppSpacing.xs + 2),
+        const SizedBox(height: AppSpacing.xsPlus),
         Semantics(
           label: label,
           child: TextFormField(

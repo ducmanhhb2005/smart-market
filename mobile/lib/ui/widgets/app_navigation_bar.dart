@@ -43,7 +43,7 @@ class AppNavigationBar extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.xs,
-            vertical: AppSpacing.xxs + 2,
+            vertical: AppSpacing.xxsPlus,
           ),
           child: Row(
             children: [
