@@ -37,6 +37,13 @@ void main() {
 
   const tokens = AuthTokens(accessToken: 'a1', refreshToken: 'r1');
 
+  test('on iOS, tokens never leave the device through a backup', () {
+    expect(
+      SecureTokenStorage.keychain.iOptions.accessibility,
+      KeychainAccessibility.first_unlock_this_device,
+    );
+  });
+
   test('reads null when nothing is stored', () async {
     expect(await SecureTokenStorage(platform).read(), isNull);
   });

@@ -23,10 +23,20 @@ abstract interface class TokenStorage {
 class SecureTokenStorage implements TokenStorage {
   /// [markers] records a sign-out whose keystore delete failed, so the
   /// tokens left behind are ignored (and deleted) on the next launch.
-  SecureTokenStorage([
-    this._storage = const FlutterSecureStorage(),
-    this._markers,
-  ]);
+  SecureTokenStorage([this._storage = keychain, this._markers]);
+
+  /// The keychain/keystore the tokens are written to. On iOS, items stay on
+  /// this device: the default accessibility (`unlocked`) is copied into
+  /// iCloud and iTunes backups and restored onto a new phone, and with it
+  /// the session. Android backups are off (`allowBackup="false"`).
+  ///
+  /// Readable after the first unlock, so a refresh can run in the
+  /// background. Changing this after release means migrating stored items.
+  static const keychain = FlutterSecureStorage(
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+    ),
+  );
 
   /// Both tokens in one JSON value, written in one keystore call: a pair
   /// split across two keys could end half-rotated if the app is killed in

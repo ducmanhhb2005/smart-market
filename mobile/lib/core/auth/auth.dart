@@ -1,4 +1,4 @@
-/// Session, tokens and the auth endpoints (SEC-1..7).
+/// Session, tokens and the auth endpoints (SEC-1..8).
 library;
 
 export 'auth_dto.dart';

@@ -233,6 +233,7 @@ final foodApiProvider = Provider<FoodApi>((ref) {
 | SEC-5 | MUST | Role and permission checks in the app (`isGroupAdmin`, hiding a button) are for UX only. The backend checks again; never skip a request or trust local state as authorization. |
 | SEC-6 | MUST | User identity comes from the session, not from user input or persisted UI state. Don't send a user ID to say whose data to load when the backend can take it from the token. |
 | SEC-7 | SHOULD | Deep links and push notification payloads are treated as untrusted: parse them into typed routes and ignore anything unknown. |
+| SEC-8 | MUST | Tokens never leave the device: the keychain items use a `*_this_device` accessibility on iOS (`SecureTokenStorage.keychain`) and Android auto backup stays off (`allowBackup="false"`), so a backup restored on another phone doesn't carry the session. |
 
 ## 7. Domain logic (DOMAIN)
 
@@ -325,7 +326,7 @@ Read by the `/review-mr` skill. The skill holds the scoring and verdict rules sh
 | Architecture | GEN-8, FS-2..6, STATE-1..5, STATE-7, STATE-12, STATE-13, DOMAIN-1..4, HTTP-1, HTTP-2, HTTP-6, HTTP-10, HTTP-11, UI-1, UI-9 |
 | Code style | GEN-5, GEN-6, DART-1..8, FS-1, STATE-8, STATE-9, UI-2, UI-3, UI-7, UI-8, UI-10, GIT-1, GIT-2 |
 | API style | HTTP-3..5, HTTP-7..9, STATE-6, STATE-10, STATE-11, UI-4..6 |
-| Security | GEN-4, SEC-1..7, STATE-14, DOMAIN-5 |
+| Security | GEN-4, SEC-1..8, STATE-14, DOMAIN-5 |
 | Migration safety | GEN-3, GEN-7, GIT-3..5 |
 
 GEN-1 and GEN-2 are checked before scoring: a failing check (GEN-2) or a change outside `mobile/` (GEN-1) affects the verdict directly.
