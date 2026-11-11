@@ -7,7 +7,7 @@ import 'package:smart_market/l10n/gen/app_localizations.dart';
 /// (STATE-8). Never show `error.toString()` to users.
 ///
 /// [byCode] overrides the message for specific backend codes, for screens that
-/// know better (`{ApiErrorCodes.conflict: l10n.errorEmailTaken}` on sign-up).
+/// know better (`{ApiErrorCodes.conflict: l10n.errorAccountTaken}` on sign-up).
 String errorMessageOf(
   Object error,
   AppLocalizations l10n, {

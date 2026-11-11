@@ -24,7 +24,7 @@
   "errorForbidden": "You don't have permission to do this.",
   "errorNotFound": "Not found. It may have been deleted.",
   "errorConflict": "This conflicts with existing data. Please check and try again.",
-  "errorEmailTaken": "This email is already registered.",
+  "errorAccountTaken": "This email or username is already in use.",
   "errorBadRequest": "Some fields are invalid. Please check them.",
   "errorServer": "The server is having problems. Please try again later.",
   "errorInvalidResponse": "Received unexpected data. Please try again later.",

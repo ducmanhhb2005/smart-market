@@ -81,7 +81,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This conflicts with existing data. Please check and try again.';
 
   @override
-  String get errorEmailTaken => 'This email is already registered.';
+  String get errorAccountTaken => 'This email or username is already in use.';
 
   @override
   String get errorBadRequest => 'Some fields are invalid. Please check them.';

@@ -53,10 +53,21 @@ class FakeAuthBackend {
     String? username,
   ) async {
     await _delay();
+    // Same checks, order and code as RegisterUserUseCase: both conflicts are
+    // `CONFLICT`, so the app can't tell which one it was.
     if (_accounts.containsKey(email.toLowerCase())) {
       throw const ConflictException(
         code: ApiErrorCodes.conflict,
-        message: 'Email already exists',
+        message: 'Email is already registered',
+      );
+    }
+    final name = username?.trim();
+    if (name != null &&
+        name.isNotEmpty &&
+        _accounts.values.any((account) => account.user.username == name)) {
+      throw const ConflictException(
+        code: ApiErrorCodes.conflict,
+        message: 'Username is already taken',
       );
     }
     final user = _addUser(

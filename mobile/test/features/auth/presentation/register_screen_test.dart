@@ -63,15 +63,20 @@ void main() {
     expect(find.byType(RegisterScreen), findsOneWidget);
   });
 
-  testWidgets('an email already registered shows a specific message', (
+  // The backend answers CONFLICT for both, so the message covers both.
+  testWidgets('a taken email or username shows the same message', (
     tester,
   ) async {
     await pumpApp(tester, location: AppRoutes.register);
 
     await fillForm(tester, email: FakeAuthBackend.demoEmail);
     await submit(tester);
+    expect(find.text(l10n.errorAccountTaken), findsOneWidget);
 
-    expect(find.text(l10n.errorEmailTaken), findsOneWidget);
+    await tester.enterText(fieldLabelled(l10n.authUsername), 'minhanh');
+    await fillForm(tester);
+    await submit(tester);
+    expect(find.text(l10n.errorAccountTaken), findsOneWidget);
     expect(find.byType(RegisterScreen), findsOneWidget);
   });
 }

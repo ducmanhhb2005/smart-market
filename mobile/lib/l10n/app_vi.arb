@@ -30,7 +30,7 @@
   "errorForbidden": "Bạn không có quyền thực hiện thao tác này.",
   "errorNotFound": "Không tìm thấy dữ liệu. Có thể dữ liệu đã bị xoá.",
   "errorConflict": "Dữ liệu bị trùng hoặc đã thay đổi. Vui lòng kiểm tra lại.",
-  "errorEmailTaken": "Email này đã được đăng ký.",
+  "errorAccountTaken": "Email hoặc tên đăng nhập này đã được sử dụng.",
   "errorBadRequest": "Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại các trường.",
   "errorServer": "Máy chủ đang gặp sự cố. Vui lòng thử lại sau.",
   "errorInvalidResponse": "Dữ liệu nhận về không đúng định dạng. Vui lòng thử lại sau.",

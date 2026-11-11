@@ -224,11 +224,11 @@ abstract class AppLocalizations {
   /// **'Dữ liệu bị trùng hoặc đã thay đổi. Vui lòng kiểm tra lại.'**
   String get errorConflict;
 
-  /// No description provided for @errorEmailTaken.
+  /// No description provided for @errorAccountTaken.
   ///
   /// In vi, this message translates to:
-  /// **'Email này đã được đăng ký.'**
-  String get errorEmailTaken;
+  /// **'Email hoặc tên đăng nhập này đã được sử dụng.'**
+  String get errorAccountTaken;
 
   /// No description provided for @errorBadRequest.
   ///

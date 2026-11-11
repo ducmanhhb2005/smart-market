@@ -138,7 +138,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       message: errorMessageOf(
                         error,
                         l10n,
-                        byCode: {ApiErrorCodes.conflict: l10n.errorEmailTaken},
+                        byCode: {
+                          ApiErrorCodes.conflict: l10n.errorAccountTaken,
+                        },
                       ),
                       tone: StatusTone.danger,
                       icon: Icons.error_outline_rounded,

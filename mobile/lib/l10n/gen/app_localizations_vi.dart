@@ -81,7 +81,8 @@ class AppLocalizationsVi extends AppLocalizations {
       'Dữ liệu bị trùng hoặc đã thay đổi. Vui lòng kiểm tra lại.';
 
   @override
-  String get errorEmailTaken => 'Email này đã được đăng ký.';
+  String get errorAccountTaken =>
+      'Email hoặc tên đăng nhập này đã được sử dụng.';
 
   @override
   String get errorBadRequest =>
