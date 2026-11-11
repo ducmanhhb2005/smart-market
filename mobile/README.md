@@ -20,6 +20,17 @@ them with `/review-mr`.
 > contain its own root package" when the checkout path contains characters such as
 > `Đa ứng dụng`. Map the repo to a drive letter and run the tools from there:
 > `subst S: "C:\path\to\Đa ứng dụng"`, then `cd S:\mobile`.
+>
+> Gradle (Android builds) breaks on such paths too. Build from the `subst` drive, and add
+> `kotlin.incremental=false` to `~/.gradle/gradle.properties`: with the project on `S:` and
+> the Gradle cache on `C:`, the Kotlin incremental cache fails with "Could not close
+> incremental caches".
+
+> **Behind a proxy:** Gradle ignores the system proxy. Set `systemProp.http.proxyHost`,
+> `systemProp.http.proxyPort` and the matching `systemProp.https.*` keys in
+> `~/.gradle/gradle.properties`. If the proxy intercepts TLS, also add
+> `systemProp.javax.net.ssl.trustStoreType=Windows-ROOT` so the JDK trusts the Windows
+> certificate store.
 
 ## Run
 
