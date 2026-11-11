@@ -38,7 +38,10 @@ class HomeScreen extends ConsumerWidget {
             IconButton(
               tooltip: l10n.profileTitle,
               onPressed: () => context.go(AppRoutes.account),
-              icon: InitialsAvatar(initials: initialsOf(name), size: 40),
+              icon: InitialsAvatar(
+                initials: initialsOf(name),
+                size: AppSizes.avatarSmall,
+              ),
             ),
           ],
         ),
@@ -51,7 +54,7 @@ class HomeScreen extends ConsumerWidget {
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: AppSpacing.md,
           crossAxisSpacing: AppSpacing.md,
-          childAspectRatio: 1.35,
+          childAspectRatio: AppSizes.shortcutCardAspectRatio,
           children: [
             _FeatureCard(
               icon: Icons.checklist_rounded,
@@ -99,7 +102,7 @@ class _FeatureCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Icon(icon, color: context.colors.primary, size: 30),
+          Icon(icon, color: context.colors.primary, size: AppSizes.cardIcon),
           Text(label, style: Theme.of(context).textTheme.titleSmall),
         ],
       ),

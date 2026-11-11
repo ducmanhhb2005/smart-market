@@ -49,4 +49,13 @@ abstract final class AppSizes {
 
   /// Minimum tap target (UI-8).
   static const minTapTarget = 48.0;
+
+  /// Avatar in headers (the account shortcut on Home).
+  static const avatarSmall = 40.0;
+
+  /// Large icon on shortcut cards.
+  static const cardIcon = 30.0;
+
+  /// Width / height of the two-column shortcut cards on Home.
+  static const shortcutCardAspectRatio = 1.35;
 }
