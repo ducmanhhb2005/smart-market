@@ -19,10 +19,24 @@ void main() {
   test('formatMoney', () {
     expect(formatMoney(125000, 'vi'), contains('125.000'));
     expect(formatMoney(125000, 'vi'), contains('₫'));
+    expect(formatMoney(125000, 'en'), contains('125,000'));
+    expect(formatMoney(125000, 'en'), contains('₫'));
   });
 
   test('formatDate', () {
     expect(formatDate(DateTime(2026, 10, 29), 'vi'), '29/10/2026');
+    expect(formatDate(DateTime(2026, 10, 29), 'en'), '10/29/2026');
+  });
+
+  test('formatLongDate names the weekday and the month', () {
+    // 29 October 2026 is a Thursday.
+    final date = DateTime(2026, 10, 29);
+
+    expect(
+      formatLongDate(date, 'vi'),
+      allOf(contains('Thứ Năm'), contains('29'), contains('10')),
+    );
+    expect(formatLongDate(date, 'en'), 'Thursday, October 29');
   });
 
   group('daysBetween', () {

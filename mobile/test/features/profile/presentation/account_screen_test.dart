@@ -96,6 +96,27 @@ void main() {
     );
   });
 
+  testWidgets('a profile that fails to load says why; Retry loads it', (
+    tester,
+  ) async {
+    final api = _FlakyProfileApi()..offline = true;
+    await pumpApp(
+      tester,
+      signedIn: true,
+      overrides: [profileApiProvider.overrideWithValue(api)],
+      location: AppRoutes.account,
+    );
+    expect(find.text(l10n.errorNetwork), findsOneWidget);
+    expect(find.text('Nguyễn Minh Anh'), findsNothing);
+
+    api.offline = false;
+    await tester.tap(find.text(l10n.actionRetry));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.errorNetwork), findsNothing);
+    expect(find.text('Nguyễn Minh Anh'), findsOneWidget);
+  });
+
   testWidgets('a failed pull-to-refresh shows the error, without an '
       'uncaught error', (tester) async {
     final api = _FlakyProfileApi();

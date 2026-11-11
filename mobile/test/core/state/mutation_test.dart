@@ -60,6 +60,34 @@ final _toggle = mutationFamilyProvider<String, bool, String>((
   return '$id=$value';
 });
 
+/// Per-item server data and a family query over it.
+final _names = <String, String>{};
+final _nameFetches = <String, int>{};
+final _nameProvider = FutureProvider.autoDispose.family<String, String>((
+  ref,
+  id,
+) async {
+  _nameFetches[id] = (_nameFetches[id] ?? 0) + 1;
+  return _names[id]!;
+});
+
+/// Optimistic per-item names, standing in for a list notifier.
+final _localNames = <String, String>{};
+
+final _rename = mutationFamilyProvider<String, String, void>(
+  (ref, id, name) async {
+    await _gate?.future;
+    if (_failWith case final error?) throw error;
+    _names[id] = name;
+  },
+  invalidates: (id) => [_nameProvider(id)],
+  optimistic: (ref, id, name) {
+    final previous = _localNames[id];
+    _localNames[id] = name;
+    return () => _localNames[id] = previous!;
+  },
+);
+
 void main() {
   late ProviderContainer container;
 
@@ -68,6 +96,13 @@ void main() {
     _fetchCount = 0;
     _gate = null;
     _failWith = null;
+    _names
+      ..clear()
+      ..addAll({'a': 'Sữa', 'b': 'Trứng'});
+    _nameFetches.clear();
+    _localNames
+      ..clear()
+      ..addAll(_names);
     container = ProviderContainer.test();
   });
 
@@ -184,5 +219,39 @@ void main() {
 
     expect(await pending, isA<MutationSuccess<int>>());
     expect(await container.read(_itemsProvider.future), ['a']);
+  });
+
+  group('mutationFamilyProvider', () {
+    Future<void> listenToNames() async {
+      for (final id in ['a', 'b']) {
+        container.listen(_nameProvider(id), (_, _) {});
+        await container.read(_nameProvider(id).future);
+      }
+    }
+
+    test('success invalidates the providers of that key only', () async {
+      await listenToNames();
+
+      await container.read(_rename('a').notifier).run('Sữa tươi');
+
+      expect(await container.read(_nameProvider('a').future), 'Sữa tươi');
+      expect(_nameFetches, {'a': 2, 'b': 1});
+    });
+
+    test('optimistic change for that key; rolled back on failure, '
+        'without a refetch', () async {
+      await listenToNames();
+      _gate = Completer<void>();
+      _failWith = const ServerException();
+
+      final running = container.read(_rename('a').notifier).run('Sữa tươi');
+      await Future<void>.delayed(Duration.zero);
+      expect(_localNames, {'a': 'Sữa tươi', 'b': 'Trứng'});
+
+      _gate!.complete();
+      expect(await running, isA<MutationFailure<void>>());
+      expect(_localNames, {'a': 'Sữa', 'b': 'Trứng'});
+      expect(_nameFetches, {'a': 1, 'b': 1});
+    });
   });
 }

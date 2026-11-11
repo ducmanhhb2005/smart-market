@@ -23,6 +23,23 @@ void main() {
     expect(token.isCancelled, isTrue);
   });
 
+  test('cancelToken is cancelled when the provider rebuilds', () {
+    final tokens = <CancelToken>[];
+    final provider = Provider.autoDispose<int>((ref) {
+      tokens.add(ref.cancelToken());
+      return tokens.length;
+    });
+    final container = ProviderContainer.test();
+    container.listen(provider, (_, _) {});
+
+    container.invalidate(provider);
+    container.read(provider);
+
+    expect(tokens, hasLength(2));
+    expect(tokens.first.isCancelled, isTrue);
+    expect(tokens.last.isCancelled, isFalse);
+  });
+
   test('cacheFor keeps the value after the last listener leaves', () {
     fakeAsync((async) {
       var builds = 0;

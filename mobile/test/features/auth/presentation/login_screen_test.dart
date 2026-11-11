@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smart_market/core/auth/auth.dart';
+import 'package:smart_market/core/auth/auth_events.dart';
+import 'package:smart_market/core/auth/auth_providers.dart';
 import 'package:smart_market/core/auth/fake_auth_backend.dart';
-import 'package:smart_market/core/auth/session.dart';
-import 'package:smart_market/core/auth/session_controller.dart';
+import 'package:smart_market/core/config/app_config.dart';
 import 'package:smart_market/features/auth/presentation/login_screen.dart';
 import 'package:smart_market/l10n/gen/app_localizations.dart';
 
@@ -14,9 +16,12 @@ void main() {
 
   setUpAll(() async => l10n = await loadL10n());
 
-  Future<void> pumpLogin(WidgetTester tester) async {
+  Future<void> pumpLogin(
+    WidgetTester tester, {
+    AppConfig config = testConfig,
+  }) async {
     usePhoneScreen(tester);
-    container = createContainer();
+    container = createContainer(overrides: baseOverrides(config: config));
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -75,5 +80,35 @@ void main() {
       container.read(sessionControllerProvider).value,
       isA<Authenticated>(),
     );
+  });
+
+  testWidgets('with the fake API, shows the demo account to sign in with', (
+    tester,
+  ) async {
+    await pumpLogin(tester);
+
+    expect(
+      find.text(l10n.authFakeApiHint(DemoAccount.email, DemoAccount.password)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('against the real backend, no demo account hint', (tester) async {
+    await pumpLogin(tester, config: testConfig.copyWith(useFakeApi: false));
+
+    expect(
+      find.text(l10n.authFakeApiHint(DemoAccount.email, DemoAccount.password)),
+      findsNothing,
+    );
+  });
+
+  testWidgets('after the session expired, says so', (tester) async {
+    await pumpLogin(tester);
+    expect(find.text(l10n.authSessionExpired), findsNothing);
+
+    container.read(authEventsProvider).emit(AuthEvent.sessionExpired);
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.authSessionExpired), findsOneWidget);
   });
 }

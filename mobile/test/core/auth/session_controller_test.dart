@@ -281,4 +281,47 @@ void main() {
       expect(c.read(sessionControllerProvider).value, isA<Unauthenticated>());
     });
   }
+
+  test('login undoes itself when the user can\'t be loaded', () async {
+    final api = _MockAccountApi();
+    when(api.getCurrentUser)
+        .thenAnswer((_) async => throw const ServerException());
+    final c = container(extra: [api]);
+    await c.read(sessionControllerProvider.future);
+
+    await expectLater(
+      c.read(sessionControllerProvider.notifier).login(demo),
+      throwsA(isA<ServerException>()),
+    );
+
+    // No half-signed-in state: no tokens, still signed out.
+    expect(await storage.read(), isNull);
+    expect(c.read(sessionControllerProvider).value, isA<Unauthenticated>());
+  });
+
+  test(
+    'register reports a failed sign-in after creating the account',
+    () async {
+      final api = _MockAccountApi();
+      when(api.getCurrentUser)
+          .thenAnswer((_) async => throw const ServerException());
+      final c = container(extra: [api]);
+      await c.read(sessionControllerProvider.future);
+
+      await expectLater(
+        c
+            .read(sessionControllerProvider.notifier)
+            .register(
+              const RegisterRequest(
+                email: 'new@family.vn',
+                password: 'password123',
+              ),
+            ),
+        throwsA(isA<ServerException>()),
+      );
+
+      expect(await storage.read(), isNull);
+      expect(c.read(sessionControllerProvider).value, isA<Unauthenticated>());
+    },
+  );
 }

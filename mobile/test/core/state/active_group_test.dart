@@ -49,7 +49,11 @@ void main() {
 
       await expectLater(
         container.read(_groupItemsProvider.future),
-        throwsA(anything),
+        throwsA(
+          predicate<Object>(
+            (error) => rootCause(error) is NoActiveGroupException,
+          ),
+        ),
       );
       expect(
         () => container.read(activeGroupIdProvider),

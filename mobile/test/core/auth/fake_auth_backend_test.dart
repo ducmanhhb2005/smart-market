@@ -26,12 +26,12 @@ void main() {
       );
     });
 
-    test('a wrong password or unknown email is INVALID_CREDENTIALS', () {
-      expect(
+    test('a wrong password or unknown email is INVALID_CREDENTIALS', () async {
+      await expectLater(
         backend.login(FakeAuthBackend.demoEmail, 'wrong-password'),
         unauthorized(ApiErrorCodes.invalidCredentials),
       );
-      expect(
+      await expectLater(
         backend.login('nobody@family.vn', 'password123'),
         unauthorized(ApiErrorCodes.invalidCredentials),
       );
@@ -61,12 +61,12 @@ void main() {
       await backend.login('new@family.vn', 'pw123456');
     });
 
-    test('a registered email or a taken username is CONFLICT', () {
-      expect(
+    test('a registered email or a taken username is CONFLICT', () async {
+      await expectLater(
         backend.register(FakeAuthBackend.demoEmail, 'pw123456', null),
         throwsA(conflict),
       );
-      expect(
+      await expectLater(
         backend.register('other@family.vn', 'pw123456', ' minhanh '),
         throwsA(conflict),
       );
@@ -107,8 +107,8 @@ void main() {
       );
     });
 
-    test('an unknown token is INVALID_REFRESH_TOKEN', () {
-      expect(
+    test('an unknown token is INVALID_REFRESH_TOKEN', () async {
+      await expectLater(
         backend.refresh('made-up'),
         unauthorized(ApiErrorCodes.invalidRefreshToken),
       );

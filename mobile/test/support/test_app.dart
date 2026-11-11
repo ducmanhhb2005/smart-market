@@ -49,17 +49,25 @@ List<Override> baseOverrides({
   ];
 }
 
-/// A [ConnectivityMonitor] driven by the test.
+/// A [ConnectivityMonitor] driven by the test: [online] is the status at
+/// startup, [emit] a later change.
 class FakeConnectivityMonitor implements ConnectivityMonitor {
   FakeConnectivityMonitor({this.online = true});
 
   bool online;
+  // Single-subscription: buffers changes until the provider subscribes.
+  final _changes = StreamController<bool>();
+
+  void emit({required bool online}) {
+    this.online = online;
+    _changes.add(online);
+  }
 
   @override
   Future<bool> isOnline() async => online;
 
   @override
-  Stream<bool> get onStatusChange => const Stream.empty();
+  Stream<bool> get onStatusChange => _changes.stream;
 }
 
 /// A test container with [baseOverrides] and retries disabled, so a failing
