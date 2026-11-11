@@ -173,6 +173,37 @@ void main() {
     expect(expiredEvents, 0);
   });
 
+  test('a cancelled refresh is rethrown and keeps the session', () async {
+    exchange = (_) async => throw const CancelledException();
+
+    await expectLater(
+      refresher().refresh(staleAccessToken: 'access-1'),
+      throwsA(isA<CancelledException>()),
+    );
+    expect(await storage.read(), initial);
+    expect(expiredEvents, 0);
+  });
+
+  test('replays only requests from the last 32 rotations', () async {
+    final tokenRefresher = refresher();
+    var n = 1;
+    exchange = (_) async =>
+        AuthTokens(accessToken: 'access-${n + 1}', refreshToken: 'r-${n + 1}');
+    // 33 rotations: access-1 → access-2 → ... → access-34.
+    for (; n <= 33; n++) {
+      await tokenRefresher.refresh(staleAccessToken: 'access-$n');
+    }
+    expect((await storage.read())!.accessToken, 'access-34');
+
+    // Still remembered: replayed with the current token, no new exchange.
+    final recent = await tokenRefresher.refresh(staleAccessToken: 'access-2');
+    expect(recent?.accessToken, 'access-34');
+    // Forgotten: not replayed, rather than guessing it was this session's.
+    expect(await tokenRefresher.refresh(staleAccessToken: 'access-1'), isNull);
+    expect(exchangedWith, hasLength(33));
+    expect(await storage.read(), isNotNull);
+  });
+
   test('a failed refresh does not block the next one', () async {
     var attempt = 0;
     exchange = (_) async {

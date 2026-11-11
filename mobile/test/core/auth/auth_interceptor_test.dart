@@ -97,6 +97,27 @@ void main() {
     expect(await storage.read(), rotated);
   });
 
+  test('replays a multipart upload (FormData can be sent only once)', () async {
+    await storage.write(
+      const AuthTokens(accessToken: 'expired', refreshToken: 'refresh-1'),
+    );
+    adapter.handler = (options) async {
+      return options.headers['Authorization'] == 'Bearer access-2'
+          ? jsonResponse({'ok': true})
+          : errorResponse(401, code: ApiErrorCodes.unauthorized);
+    };
+
+    final result = await client.post<Object?>(
+      '/uploads',
+      body: FormData.fromMap({'name': 'sua.jpg'}),
+      decode: (json) => json,
+    );
+
+    expect(result, {'ok': true});
+    expect(adapter.requests, hasLength(2));
+    expect(adapter.requests.last.data, isA<FormData>());
+  });
+
   test('three parallel 401s refresh once', () async {
     final gate = Completer<AuthTokens>();
     exchange = () => gate.future;

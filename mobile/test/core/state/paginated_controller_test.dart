@@ -289,6 +289,29 @@ void main() {
       expect(current().total, 45);
     });
 
+    test(
+      'a superseded refresh landing late does not make undos stale',
+      () async {
+        await firstPage();
+        final first = _gate = Completer<void>();
+        container.invalidate(_itemsProvider('all'));
+        container.read(_itemsProvider('all'));
+        final second = _gate = Completer<void>();
+        container.invalidate(_itemsProvider('all'));
+        container.read(_itemsProvider('all'));
+
+        final undo = notifier().updateWhere((i) => i == 'item-1', done);
+        // The first refresh was replaced by the second: its page 1 is dropped.
+        first.complete();
+        await Future<void>.delayed(Duration.zero);
+
+        undo();
+        expect(current().items.first, 'item-1');
+        second.complete();
+        await container.read(_itemsProvider('all').future);
+      },
+    );
+
     test('an undo before the refresh lands still reverts', () async {
       await firstPage();
       _gate = Completer<void>();

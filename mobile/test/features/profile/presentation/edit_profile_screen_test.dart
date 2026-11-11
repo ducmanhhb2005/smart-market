@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_market/app/router/routes.dart';
+import 'package:smart_market/core/format/formatters.dart';
 import 'package:smart_market/core/network/network.dart';
 import 'package:smart_market/core/state/state.dart';
 import 'package:smart_market/features/profile/dto.dart';
@@ -95,6 +96,52 @@ void main() {
     expect(find.text(l10n.profileSaved), findsOneWidget);
     expect(find.byType(AccountScreen), findsOneWidget);
     expect((await stored(tester)).displayName, 'Mẹ');
+  });
+
+  testWidgets('a date picked in the calendar is saved as YYYY-MM-DD', (
+    tester,
+  ) async {
+    await openEditor(tester);
+
+    // Opens on the stored date (8 March 1995).
+    final dateField = fieldLabelled(l10n.profileDateOfBirth);
+    await tester.ensureVisible(dateField);
+    await tester.tap(dateField);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('15'));
+    final materialL10n = MaterialLocalizations.of(
+      tester.element(find.byType(DatePickerDialog)),
+    );
+    await tester.tap(find.text(materialL10n.okButtonLabel));
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithText(
+        TextFormField,
+        formatDate(DateTime(1995, 3, 15), 'vi'),
+      ),
+      findsOneWidget,
+    );
+
+    await save(tester);
+
+    expect((await stored(tester)).dateOfBirth, '1995-03-15');
+  });
+
+  testWidgets('saving twice in a row sends one request', (tester) async {
+    final counting = _CountingApi(FakeProfileApi.seeded());
+    api = counting;
+    await openEditor(tester);
+
+    final label = find.widgetWithText(FilledButton, l10n.actionSave);
+    await tester.ensureVisible(label);
+    // The same button by position: while saving, a spinner replaces the label.
+    final button = tester.getCenter(label);
+    await tester.tapAt(button);
+    await tester.pump();
+    await tester.tapAt(button);
+    await tester.pumpAndSettle();
+
+    expect(counting.updates, 1);
   });
 
   testWidgets('a too long name is rejected before sending', (tester) async {
@@ -198,4 +245,27 @@ class _OfflineReadsApi implements ProfileApi {
     String userId,
     UpdateUserProfileRequest dto,
   ) => _inner.update(userId, dto);
+}
+
+/// Counts the saves sent to [_inner].
+class _CountingApi implements ProfileApi {
+  _CountingApi(this._inner);
+
+  final ProfileApi _inner;
+  int updates = 0;
+
+  @override
+  Future<UserProfileResponse> getByUserId(
+    String userId, {
+    CancelToken? cancelToken,
+  }) => _inner.getByUserId(userId, cancelToken: cancelToken);
+
+  @override
+  Future<UserProfileResponse> update(
+    String userId,
+    UpdateUserProfileRequest dto,
+  ) {
+    updates++;
+    return _inner.update(userId, dto);
+  }
 }
