@@ -51,7 +51,7 @@ class FilterPills<T> extends StatelessWidget {
                   onTap: () => onSelected(option.value),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
-                      minHeight: AppSizes.minTapTarget - 8,
+                      minHeight: AppSizes.minTapTarget,
                     ),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(

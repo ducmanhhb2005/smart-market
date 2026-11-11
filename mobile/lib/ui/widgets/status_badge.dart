@@ -50,10 +50,15 @@ class StatusBadge extends StatelessWidget {
         children: [
           Icon(icon ?? _defaultIcon, size: 14, color: foreground),
           const SizedBox(width: AppSpacing.xxs),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(color: foreground),
+          // Long labels and large text sizes ellipsize instead of overflowing.
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: foreground),
+            ),
           ),
         ],
       ),
