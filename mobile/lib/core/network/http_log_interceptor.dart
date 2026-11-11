@@ -8,6 +8,14 @@ const _startedAtExtra = 'smart_market.started_at';
 /// Headers, query values and bodies are never logged, so tokens, passwords
 /// and OTP codes can't leak (SEC-2). Only added when `AppConfig.logHttp`.
 class HttpLogInterceptor extends Interceptor {
+  /// [log] receives each line; tests pass their own to check what is logged.
+  HttpLogInterceptor({void Function(String line)? log})
+    : _write = log ?? _debugLog;
+
+  final void Function(String line) _write;
+
+  static void _debugLog(String line) => AppLogger.debug(line, name: 'http');
+
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     options.extra[_startedAtExtra] = DateTime.now();
@@ -37,9 +45,6 @@ class HttpLogInterceptor extends Interceptor {
     final elapsed = startedAt is DateTime
         ? '${DateTime.now().difference(startedAt).inMilliseconds}ms'
         : '?';
-    AppLogger.debug(
-      '${options.method} ${options.uri.path} → $outcome in $elapsed',
-      name: 'http',
-    );
+    _write('${options.method} ${options.uri.path} → $outcome in $elapsed');
   }
 }
