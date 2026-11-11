@@ -36,8 +36,8 @@ typedef PageFetcher<T> = Future<Paginated<T>> Function(
 /// A paged list: loads the first page in `build`, more with [loadMore].
 ///
 /// Most lists don't subclass it: declare them with [paginatedProvider].
-/// Refresh with `ref.refresh(provider.future)` (pull-to-refresh) or
-/// `ref.invalidate(provider)`; both restart from page 1.
+/// Refresh with [refresh] (pull-to-refresh: completes when page 1 has
+/// landed) or `ref.invalidate(provider)`; both restart from page 1.
 abstract class PaginatedController<T> extends AsyncNotifier<PaginatedState<T>> {
   /// Items per page (the backend allows up to [PageRequest.maxLimit]).
   int get pageSize => 20;
@@ -59,17 +59,26 @@ abstract class PaginatedController<T> extends AsyncNotifier<PaginatedState<T>> {
   /// made while that fetch was running don't apply to the new list.
   int _listVersion = 0;
 
+  /// The page-1 fetch of the latest build, for [refresh]. Never fails.
+  Future<void>? _firstPageLoad;
+
   @override
-  Future<PaginatedState<T>> build() async {
+  Future<PaginatedState<T>> build() {
     // Results of a loadMore started before this rebuild are dropped.
     final generation = ++_generation;
     ref.onDispose(_cancelInFlight);
     _fetch = fetcher();
 
+    final load = _loadFirstPage(generation);
+    _firstPageLoad = load.then<void>((_) {}, onError: (Object _) {});
+    return load;
+  }
+
+  Future<PaginatedState<T>> _loadFirstPage(int generation) async {
     _loadingFirstPage = true;
     try {
       final first = await _fetchPage(1);
-      _listVersion++;
+      if (generation == _generation) _listVersion++;
       return PaginatedState(
         items: first.items,
         page: first.page,
@@ -79,6 +88,20 @@ abstract class PaginatedController<T> extends AsyncNotifier<PaginatedState<T>> {
     } finally {
       if (generation == _generation) _loadingFirstPage = false;
     }
+  }
+
+  /// Restarts from page 1, for pull-to-refresh. Completes once page 1 has
+  /// replaced the list, or failed (shown by the list's error view); never
+  /// throws. Unlike awaiting `provider.future`, an optimistic update made
+  /// meanwhile doesn't complete it early.
+  Future<void> refresh() async {
+    ref.invalidateSelf();
+    // Reading the state runs the rebuild now, which starts the fetch.
+    state;
+    await _firstPageLoad;
+    // Riverpod sets the state from the same future a few microtasks later;
+    // a zero timer runs after them, so callers see the new list.
+    await Future<void>.delayed(Duration.zero);
   }
 
   /// Loads the next page. Ignored while loading, refreshing, or at the end.

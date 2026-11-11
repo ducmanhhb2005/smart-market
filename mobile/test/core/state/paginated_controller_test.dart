@@ -135,6 +135,36 @@ void main() {
     expect(_requests, [('all', 1), ('fridge', 1)]);
   });
 
+  test('refresh completes when page 1 lands, not when an item changes '
+      'meanwhile', () async {
+    await firstPage();
+    _gate = Completer<void>();
+    _requests.clear();
+
+    var done = false;
+    final refreshing = notifier().refresh().then((_) => done = true);
+    notifier().updateWhere((i) => i == 'item-1', (i) => '$i done');
+    await Future<void>.delayed(Duration.zero);
+    expect(done, isFalse);
+
+    _gate!.complete();
+    await refreshing;
+    expect(_requests, [('all', 1)]);
+    expect(current().items, _all.take(20));
+  });
+
+  test('refresh never throws; the error is in the state', () async {
+    await firstPage();
+    _failPage = 1;
+
+    await notifier().refresh();
+
+    expect(
+      container.read(_itemsProvider('all')).error,
+      isA<NetworkException>(),
+    );
+  });
+
   test('disposing the list cancels its page requests (STATE-11)', () async {
     await firstPage();
     _gate = Completer<void>();

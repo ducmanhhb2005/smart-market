@@ -57,14 +57,9 @@ class PaginatedListView<T> extends ConsumerWidget {
     void loadMore() => unawaited(ref.read(provider.notifier).loadMore());
 
     return RefreshIndicator(
-      onRefresh: () async {
-        try {
-          ref.invalidate(provider);
-          await ref.read(provider.future);
-        } on Object {
-          // Shown by AsyncValueView; the indicator only needs to stop.
-        }
-      },
+      // Never throws (a failure is shown by AsyncValueView), and keeps the
+      // indicator up until page 1 lands, even if an item changes meanwhile.
+      onRefresh: () => ref.read(provider.notifier).refresh(),
       child: AsyncValueView(
         value: ref.watch(provider),
         onRetry: () => ref.invalidate(provider),
