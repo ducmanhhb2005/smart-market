@@ -6,8 +6,11 @@ import 'package:smart_market/ui/widgets/state_views.dart';
 
 /// Renders an [AsyncValue]: spinner, error with retry, or [data] (STATE-8).
 ///
-/// While a provider refetches (pull-to-refresh, `refetchOnResume`, active
-/// group switch) the previous data stays on screen instead of the spinner.
+/// - Refreshing the same data (pull-to-refresh, `refetchOnResume`) keeps the
+///   previous data on screen instead of the spinner.
+/// - Reloading because an input changed (active group switch, another user)
+///   shows the spinner: the previous data belongs to the old input and must
+///   not stay visible or tappable (STATE-4).
 ///
 /// ```dart
 /// AsyncValueView(
@@ -24,6 +27,7 @@ class AsyncValueView<T> extends StatelessWidget {
     this.onRetry,
     this.loading,
     this.errorMessageByCode = const {},
+    this.keepDataOnError = false,
   });
 
   final AsyncValue<T> value;
@@ -38,10 +42,16 @@ class AsyncValueView<T> extends StatelessWidget {
   /// Screen-specific messages for backend error codes.
   final Map<String, String> errorMessageByCode;
 
+  /// Keeps showing the previous data when a refetch fails, instead of the
+  /// error view. For forms, so a failed background refetch doesn't throw
+  /// away what the user typed. The error view still shows when there is no
+  /// previous data.
+  final bool keepDataOnError;
+
   @override
   Widget build(BuildContext context) {
     return value.when(
-      skipLoadingOnReload: true,
+      skipError: keepDataOnError,
       data: data,
       loading: () => loading?.call(context) ?? const LoadingView(),
       error: (error, _) => ErrorView(

@@ -9,6 +9,7 @@ import 'package:smart_market/core/auth/fake_auth_backend.dart';
 import 'package:smart_market/core/auth/token_storage.dart';
 import 'package:smart_market/core/config/app_config.dart';
 import 'package:smart_market/core/connectivity/connectivity.dart';
+import 'package:smart_market/core/network/api_exception.dart';
 import 'package:smart_market/core/storage/key_value_store.dart';
 import 'package:smart_market/l10n/gen/app_localizations.dart';
 import 'package:smart_market/ui/theme/app_theme.dart';
@@ -94,17 +95,59 @@ Widget testApp(Widget child) {
 Future<AppLocalizations> loadL10n() =>
     AppLocalizations.delegate.load(const Locale('vi'));
 
-/// An [AsyncValue] that is reloading with [previous] still available, built
-/// through a real provider (the constructor for it is internal to Riverpod).
-Future<AsyncValue<T>> reloadingWith<T>(T previous) async {
+/// The [AsyncValue]s a provider goes through after showing [previous], built
+/// through a real provider (their constructors are internal to Riverpod).
+///
+/// - [refreshingWith]: refetching the same input (invalidate, pull-to-refresh).
+/// - [reloadingWith]: refetching because a watched input changed.
+/// - [failedRefreshWith]: a refresh that failed.
+Future<AsyncValue<T>> refreshingWith<T>(T previous) =>
+    _afterFirstValue(previous, (container, provider, _) {
+      container.invalidate(provider);
+    });
+
+Future<AsyncValue<T>> reloadingWith<T>(T previous) =>
+    _afterFirstValue(previous, (container, _, input) {
+      container.read(input.notifier).bump();
+    });
+
+Future<AsyncValue<T>> failedRefreshWith<T>(T previous) => _afterFirstValue(
+  previous,
+  (container, provider, _) => container.invalidate(provider),
+  next: () => Future.error(const NetworkException()),
+);
+
+Future<AsyncValue<T>> _afterFirstValue<T>(
+  T previous,
+  void Function(
+    ProviderContainer container,
+    FutureProvider<T> provider,
+    NotifierProvider<_Counter, int> input,
+  )
+  change, {
+  Future<T> Function()? next,
+}) async {
+  final input = NotifierProvider<_Counter, int>(_Counter.new);
   var first = true;
-  final provider = FutureProvider<T>(
-    (ref) => first ? Future.value(previous) : Completer<T>().future,
-  );
-  final container = ProviderContainer.test();
+  final provider = FutureProvider<T>((ref) {
+    ref.watch(input);
+    if (first) return Future.value(previous);
+    return next?.call() ?? Completer<T>().future;
+  });
+  final container = ProviderContainer.test(retry: noRetry);
   container.listen(provider, (_, _) {});
   await container.read(provider.future);
   first = false;
-  container.invalidate(provider);
+  change(container, provider, input);
+  if (next != null) {
+    await container.read(provider.future).then((_) {}, onError: (Object _) {});
+  }
   return container.read(provider);
+}
+
+class _Counter extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state++;
 }

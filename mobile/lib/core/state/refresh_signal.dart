@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// A counter bumped when shown data is likely stale: the app returns to the
 /// foreground after [staleAfter], or the network comes back. Query providers
-/// watch it through `ref.refetchOnResume()`.
+/// listen to it through `ref.refetchOnResume()`.
 ///
 /// `app/` forwards lifecycle and connectivity changes here; this class has no
 /// Flutter binding dependency so it can be unit tested.

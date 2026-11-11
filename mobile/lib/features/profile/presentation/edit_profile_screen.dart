@@ -30,6 +30,8 @@ class EditProfileScreen extends ConsumerWidget {
               child: AsyncValueView(
                 value: ref.watch(myProfileProvider),
                 onRetry: () => ref.invalidate(myProfileProvider),
+                // A failed background refetch must not drop unsaved edits.
+                keepDataOnError: true,
                 data: (profile) => _ProfileForm(profile: profile),
               ),
             ),

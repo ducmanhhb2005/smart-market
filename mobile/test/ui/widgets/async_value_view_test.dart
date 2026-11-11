@@ -42,12 +42,46 @@ void main() {
     expect(retries, 1);
   });
 
-  testWidgets('keeps the previous data while reloading', (tester) async {
-    final reloading = await tester.runAsync(() => reloadingWith('Sữa tươi'));
-    expect(reloading!.isLoading, isTrue);
-    await tester.pumpWidget(view(reloading));
+  testWidgets('keeps the previous data while refreshing', (tester) async {
+    final refreshing = await tester.runAsync(() => refreshingWith('Sữa tươi'));
+    expect(refreshing!.isRefreshing, isTrue);
+    await tester.pumpWidget(view(refreshing));
 
     expect(find.text('Sữa tươi'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('hides the previous data when an input changed (STATE-4)', (
+    tester,
+  ) async {
+    final reloading = await tester.runAsync(() => reloadingWith('Nhóm A'));
+    expect(reloading!.isReloading, isTrue);
+    await tester.pumpWidget(view(reloading));
+
+    expect(find.text('Nhóm A'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('a failed refresh shows the error, or keeps the data when '
+      'asked', (tester) async {
+    final l10n = await loadL10n();
+    final failed = await tester.runAsync(() => failedRefreshWith('Hồ sơ'));
+    expect(failed!.hasError, isTrue);
+
+    await tester.pumpWidget(view(failed));
+    expect(find.text(l10n.errorNetwork), findsOneWidget);
+
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: AsyncValueView(
+            value: failed,
+            keepDataOnError: true,
+            data: Text.new,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Hồ sơ'), findsOneWidget);
   });
 }

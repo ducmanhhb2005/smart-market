@@ -45,7 +45,7 @@ void main() {
   });
 
   test('refreshing keeps the current session (no splash flash)', () async {
-    final refreshing = await reloadingWith<Session>(signedIn.value);
+    final refreshing = await refreshingWith<Session>(signedIn.value);
     expect(refreshing.isLoading, isTrue);
 
     expect(sessionRedirect(refreshing, AppRoutes.fridge), isNull);

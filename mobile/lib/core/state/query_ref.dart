@@ -27,5 +27,9 @@ extension QueryRef on Ref {
   /// Refetches this provider when the app comes back to the foreground after
   /// a while or the network comes back, so data edited by other family
   /// members shows up (NFR: sync between members).
-  void refetchOnResume() => watch(refreshSignalProvider);
+  ///
+  /// Invalidates instead of watching, so the refetch counts as a refresh:
+  /// the shown data stays on screen meanwhile (see `AsyncValueView`).
+  void refetchOnResume() =>
+      listen(refreshSignalProvider, (_, _) => invalidateSelf());
 }
