@@ -19,7 +19,7 @@ class AccountScreen extends ConsumerWidget {
       title: l10n.profileLogoutConfirm,
       confirmLabel: l10n.profileLogout,
     );
-    if (!confirmed) return;
+    if (!confirmed || !context.mounted) return;
     // The router moves to the login screen once the session is cleared.
     await ref.read(sessionControllerProvider.notifier).logout();
   }
@@ -42,7 +42,14 @@ class AccountScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: () => ref.refresh(myProfileProvider.future),
+          onRefresh: () async {
+            try {
+              ref.invalidate(myProfileProvider);
+              await ref.read(myProfileProvider.future);
+            } on Object {
+              // Shown by AsyncValueView; the indicator only needs to stop.
+            }
+          },
           child: ListView(
             padding: const EdgeInsets.only(bottom: AppSpacing.xl),
             children: [
