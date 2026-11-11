@@ -7,8 +7,8 @@ import 'package:smart_market/core/auth/token_storage.dart';
 
 class _MockSecureStorage extends Mock implements FlutterSecureStorage {}
 
-const _accessKey = 'auth.access_token';
-const _refreshKey = 'auth.refresh_token';
+const _key = 'auth.tokens';
+const _stored = '{"accessToken":"a1","refreshToken":"r1"}';
 
 void main() {
   late _MockSecureStorage platform;
@@ -40,27 +40,36 @@ void main() {
     expect(await SecureTokenStorage(platform).read(), isNull);
   });
 
-  test('write persists both tokens; a new instance reads them', () async {
+  test('write stores the pair in one value; a new instance reads it', () async {
     await SecureTokenStorage(platform).write(tokens);
 
-    expect(keystore, {_accessKey: 'a1', _refreshKey: 'r1'});
+    expect(keystore, {_key: _stored});
+    verify(
+      () => platform.write(
+        key: any(named: 'key'),
+        value: any(named: 'value'),
+      ),
+    ).called(1);
     expect(await SecureTokenStorage(platform).read(), tokens);
   });
 
-  test('half a token pair reads as signed out', () async {
-    keystore[_accessKey] = 'a1';
+  for (final corrupt in ['not json', '{"accessToken":"a1"}', '[1, 2]']) {
+    test('an unreadable value ($corrupt) reads as signed out', () async {
+      keystore[_key] = corrupt;
 
-    expect(await SecureTokenStorage(platform).read(), isNull);
-  });
+      expect(await SecureTokenStorage(platform).read(), isNull);
+      expect(keystore, isEmpty);
+    });
+  }
 
   test('reads the keystore once, then serves the cached copy', () async {
-    keystore.addAll({_accessKey: 'a1', _refreshKey: 'r1'});
+    keystore[_key] = _stored;
     final storage = SecureTokenStorage(platform);
 
     await storage.read();
     await storage.read();
 
-    verify(() => platform.read(key: _accessKey)).called(1);
+    verify(() => platform.read(key: _key)).called(1);
   });
 
   test('clear deletes both tokens and the cached copy', () async {
@@ -74,7 +83,7 @@ void main() {
   });
 
   test('an unreadable keystore signs out instead of crashing', () async {
-    keystore.addAll({_accessKey: 'a1', _refreshKey: 'r1'});
+    keystore[_key] = _stored;
     when(() => platform.read(key: any(named: 'key')))
         .thenThrow(PlatformException(code: 'BadPaddingException'));
     final storage = SecureTokenStorage(platform);

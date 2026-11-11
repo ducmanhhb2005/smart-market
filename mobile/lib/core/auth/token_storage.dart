@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:smart_market/core/auth/auth_tokens.dart';
@@ -20,8 +22,10 @@ abstract interface class TokenStorage {
 class SecureTokenStorage implements TokenStorage {
   SecureTokenStorage([this._storage = const FlutterSecureStorage()]);
 
-  static const _accessTokenKey = 'auth.access_token';
-  static const _refreshTokenKey = 'auth.refresh_token';
+  /// Both tokens in one JSON value, written in one keystore call: a pair
+  /// split across two keys could end half-rotated if the app is killed in
+  /// between, and the next refresh would then trip reuse detection.
+  static const _tokensKey = 'auth.tokens';
 
   final FlutterSecureStorage _storage;
 
@@ -34,13 +38,11 @@ class SecureTokenStorage implements TokenStorage {
 
     AuthTokens? tokens;
     try {
-      final accessToken = await _storage.read(key: _accessTokenKey);
-      final refreshToken = await _storage.read(key: _refreshTokenKey);
-      if (accessToken != null && refreshToken != null) {
-        tokens = AuthTokens(
-          accessToken: accessToken,
-          refreshToken: refreshToken,
-        );
+      final stored = await _storage.read(key: _tokensKey);
+      if (stored != null) {
+        tokens = _decode(stored);
+        // Unreadable value: treat as signed out and drop it.
+        if (tokens == null) await clear();
       }
     } on PlatformException catch (error, stackTrace) {
       // A keystore that can't be decrypted (restored backup, changed lock
@@ -59,16 +61,20 @@ class SecureTokenStorage implements TokenStorage {
   @override
   Future<void> write(AuthTokens tokens) async {
     _cache = (tokens,);
-    await _storage.write(key: _accessTokenKey, value: tokens.accessToken);
-    await _storage.write(key: _refreshTokenKey, value: tokens.refreshToken);
+    await _storage.write(
+      key: _tokensKey,
+      value: jsonEncode({
+        'accessToken': tokens.accessToken,
+        'refreshToken': tokens.refreshToken,
+      }),
+    );
   }
 
   @override
   Future<void> clear() async {
     _cache = (null,);
     try {
-      await _storage.delete(key: _accessTokenKey);
-      await _storage.delete(key: _refreshTokenKey);
+      await _storage.delete(key: _tokensKey);
     } on PlatformException catch (error, stackTrace) {
       AppLogger.error(
         'Could not delete tokens.',
@@ -77,6 +83,20 @@ class SecureTokenStorage implements TokenStorage {
       );
     }
   }
+}
+
+AuthTokens? _decode(String stored) {
+  try {
+    if (jsonDecode(stored) case {
+      'accessToken': final String accessToken,
+      'refreshToken': final String refreshToken,
+    }) {
+      return AuthTokens(accessToken: accessToken, refreshToken: refreshToken);
+    }
+  } on FormatException {
+    // Falls through: not JSON.
+  }
+  return null;
 }
 
 /// [TokenStorage] kept in memory only. For tests and the fake API mode.
