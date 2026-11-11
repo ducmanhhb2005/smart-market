@@ -6,7 +6,10 @@
     <application
         android:label="Đi chợ thông minh"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false">
+        <!-- No auto backup: restored secure-storage data can't be decrypted
+             on another device, and a session must not follow a backup. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
