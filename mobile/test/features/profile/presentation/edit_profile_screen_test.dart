@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_market/app/router/routes.dart';
 import 'package:smart_market/core/network/network.dart';
+import 'package:smart_market/core/state/state.dart';
 import 'package:smart_market/features/profile/dto.dart';
 import 'package:smart_market/features/profile/presentation/account_screen.dart';
 import 'package:smart_market/features/profile/presentation/edit_profile_screen.dart';
 import 'package:smart_market/features/profile/profile.dart';
 import 'package:smart_market/features/profile/profile_api.dart';
+import 'package:smart_market/features/profile/profile_providers.dart';
 import 'package:smart_market/l10n/gen/app_localizations.dart';
 
 import '../../../support/test_app.dart';
@@ -120,4 +122,62 @@ void main() {
     expect(find.byType(EditProfileScreen), findsOneWidget);
     expect(find.widgetWithText(TextFormField, 'Mẹ'), findsOneWidget);
   });
+
+  testWidgets('a background refetch failing offline, with the app retry '
+      'policy, keeps the edits', (tester) async {
+    final flaky = _OfflineReadsApi(
+      FakeProfileApi.seeded(latency: Duration.zero),
+    );
+    api = flaky;
+    final container = await pumpApp(
+      tester,
+      signedIn: true,
+      overrides: [profileApiProvider.overrideWithValue(api)],
+      location: AppRoutes.account,
+      retry: appRetryPolicy,
+    );
+    await tester.tap(find.text(l10n.profileEdit));
+    await tester.pumpAndSettle();
+    await tester.enterText(fieldLabelled(l10n.profileDisplayName), 'Mẹ');
+
+    // The app comes back to the foreground offline (refetchOnResume).
+    flaky.offline = true;
+    container.invalidate(myProfileProvider);
+    // Through every retry (0.5 s, 1 s, 2 s), then the final failure.
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.widgetWithText(TextFormField, 'Mẹ'), findsOneWidget);
+    }
+    await tester.pumpAndSettle();
+
+    expect(flaky.offlineReads, maxRetries + 1);
+    expect(find.widgetWithText(TextFormField, 'Mẹ'), findsOneWidget);
+  });
+}
+
+/// Reads fail with [NetworkException] while [offline].
+class _OfflineReadsApi implements ProfileApi {
+  _OfflineReadsApi(this._inner);
+
+  final ProfileApi _inner;
+  bool offline = false;
+  int offlineReads = 0;
+
+  @override
+  Future<UserProfileResponse> getByUserId(
+    String userId, {
+    CancelToken? cancelToken,
+  }) async {
+    if (offline) {
+      offlineReads++;
+      throw const NetworkException();
+    }
+    return _inner.getByUserId(userId, cancelToken: cancelToken);
+  }
+
+  @override
+  Future<UserProfileResponse> update(
+    String userId,
+    UpdateUserProfileRequest dto,
+  ) => _inner.update(userId, dto);
 }

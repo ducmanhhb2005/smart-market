@@ -186,6 +186,29 @@ Future<AsyncValue<T>> retryingAfterError<T extends Object>({
   return container.read(provider);
 }
 
+/// A refresh of [previous] that failed and is waiting for the retry policy
+/// to try again (the state the app's `appRetryPolicy` produces).
+Future<AsyncValue<T>> retryingRefreshWith<T extends Object>(T previous) async {
+  var calls = 0;
+  final provider = FutureProvider<T>((ref) {
+    calls++;
+    if (calls == 1) return Future.value(previous);
+    return Future.error(const NetworkException());
+  });
+  final container = ProviderContainer.test(
+    retry: (count, _) => count == 0 ? const Duration(days: 1) : null,
+  );
+  container.listen(provider, (_, _) {});
+  await container.read(provider.future);
+
+  container.invalidate(provider);
+  container.read(provider);
+  while (!container.read(provider).retrying) {
+    await Future<void>.delayed(Duration.zero);
+  }
+  return container.read(provider);
+}
+
 class _Counter extends Notifier<int> {
   @override
   int build() => 0;
@@ -197,13 +220,15 @@ class _Counter extends Notifier<int> {
 /// on a phone-sized screen, for flows across screens.
 ///
 /// With [signedIn], the demo account's session is stored first, so the app
-/// starts signed in. [location] is opened after startup.
+/// starts signed in. [location] is opened after startup. Providers fail at
+/// once unless [retry] is given (e.g. the app's `appRetryPolicy`).
 Future<ProviderContainer> pumpApp(
   WidgetTester tester, {
   FakeAuthBackend? authBackend,
   List<Override> overrides = const [],
   bool signedIn = false,
   String? location,
+  Duration? Function(int retryCount, Object error) retry = noRetry,
 }) async {
   usePhoneScreen(tester);
   final backend = authBackend ?? FakeAuthBackend.seeded(latency: Duration.zero);
@@ -228,7 +253,7 @@ Future<ProviderContainer> pumpApp(
       ...baseOverrides(authBackend: backend, tokenStorage: storage),
       ...overrides,
     ],
-    retry: noRetry,
+    retry: retry,
   );
   addTearDown(container.dispose);
   await tester.pumpWidget(

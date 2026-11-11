@@ -101,6 +101,34 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
+  testWidgets('while a failed refresh is retried: a form keeps its data, '
+      'other views show the spinner', (tester) async {
+    final retrying = await tester.runAsync(() => retryingRefreshWith('Hồ sơ'));
+    expect(retrying!.retrying, isTrue);
+    expect(retrying.isReloading, isTrue);
+
+    // Riverpod reports it like a reload: the old data may belong to
+    // another input (STATE-4), so it isn't shown...
+    await tester.pumpWidget(view(retrying));
+    expect(find.text('Hồ sơ'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    // ...except in a form, which must not lose what was typed.
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: AsyncValueView(
+            value: retrying,
+            keepDataOnError: true,
+            data: Text.new,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Hồ sơ'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
   testWidgets('a failed refresh shows the error, or keeps the data when '
       'asked', (tester) async {
     final l10n = await loadL10n();
