@@ -542,6 +542,12 @@ abstract class AppLocalizations {
   /// **'Ngày sinh'**
   String get profileDateOfBirth;
 
+  /// No description provided for @profileClearDateOfBirth.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá ngày sinh'**
+  String get profileClearDateOfBirth;
+
   /// No description provided for @profileSaved.
   ///
   /// In vi, this message translates to:

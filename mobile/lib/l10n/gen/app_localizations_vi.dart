@@ -263,6 +263,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get profileDateOfBirth => 'Ngày sinh';
 
   @override
+  String get profileClearDateOfBirth => 'Xoá ngày sinh';
+
+  @override
   String get profileSaved => 'Đã lưu hồ sơ';
 
   @override

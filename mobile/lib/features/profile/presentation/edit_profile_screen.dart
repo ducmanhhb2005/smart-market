@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:smart_market/core/error/error_message.dart';
 import 'package:smart_market/core/format/formatters.dart';
 import 'package:smart_market/core/forms/validators.dart';
-import 'package:smart_market/core/state/mutation.dart';
+import 'package:smart_market/core/state/state.dart';
 import 'package:smart_market/features/profile/dto.dart';
 import 'package:smart_market/features/profile/profile.dart';
 import 'package:smart_market/features/profile/profile_providers.dart';
@@ -100,6 +100,12 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
     _syncDateText();
   }
 
+  /// Saving with no date clears it in the backend (`buildProfileUpdate`).
+  void _clearDateOfBirth() {
+    setState(() => _dateOfBirth = null);
+    _syncDateText();
+  }
+
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final l10n = AppLocalizations.of(context);
@@ -188,7 +194,13 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
             controller: _dateOfBirthText,
             readOnly: true,
             onTap: _pickDateOfBirth,
-            suffixIcon: const Icon(Icons.calendar_today_outlined),
+            suffixIcon: _dateOfBirth == null
+                ? const Icon(Icons.calendar_today_outlined)
+                : IconButton(
+                    tooltip: l10n.profileClearDateOfBirth,
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: _clearDateOfBirth,
+                  ),
           ),
           const SizedBox(height: AppSpacing.xxl),
           AppButton(

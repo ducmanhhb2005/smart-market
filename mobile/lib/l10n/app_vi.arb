@@ -115,6 +115,7 @@
   "profileDisplayName": "Tên hiển thị",
   "profilePhone": "Số điện thoại",
   "profileDateOfBirth": "Ngày sinh",
+  "profileClearDateOfBirth": "Xoá ngày sinh",
   "profileSaved": "Đã lưu hồ sơ",
   "profileMember": "Thành viên gia đình"
 }

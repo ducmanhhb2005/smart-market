@@ -82,6 +82,7 @@
   "profileDisplayName": "Display name",
   "profilePhone": "Phone number",
   "profileDateOfBirth": "Date of birth",
+  "profileClearDateOfBirth": "Clear date of birth",
   "profileSaved": "Profile saved",
   "profileMember": "Family member"
 }

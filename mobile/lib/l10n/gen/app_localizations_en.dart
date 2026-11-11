@@ -263,6 +263,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileDateOfBirth => 'Date of birth';
 
   @override
+  String get profileClearDateOfBirth => 'Clear date of birth';
+
+  @override
   String get profileSaved => 'Profile saved';
 
   @override
