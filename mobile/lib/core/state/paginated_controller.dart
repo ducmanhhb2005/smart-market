@@ -55,6 +55,10 @@ abstract class PaginatedController<T> extends AsyncNotifier<PaginatedState<T>> {
   /// data, while the refresh still runs and will replace the list.
   bool _loadingFirstPage = false;
 
+  /// Bumped each time a page-1 fetch lands and replaces the list, so undos
+  /// made while that fetch was running don't apply to the new list.
+  int _listVersion = 0;
+
   @override
   Future<PaginatedState<T>> build() async {
     // Results of a loadMore started before this rebuild are dropped.
@@ -65,6 +69,7 @@ abstract class PaginatedController<T> extends AsyncNotifier<PaginatedState<T>> {
     _loadingFirstPage = true;
     try {
       final first = await _fetchPage(1);
+      _listVersion++;
       return PaginatedState(
         items: first.items,
         page: first.page,
@@ -192,13 +197,17 @@ abstract class PaginatedController<T> extends AsyncNotifier<PaginatedState<T>> {
   static void _noUndo() {}
 
   /// An undo that applies [revert] to the latest state, unless the list was
-  /// refetched (or disposed) since.
+  /// refetched (or disposed) since. That includes a refresh already running
+  /// when the change was made: its page 1 replaces the list when it lands,
+  /// so the change is gone and reverting it would duplicate items.
   VoidCallback _undo(
     PaginatedState<T> Function(PaginatedState<T> latest) revert,
   ) {
     final generation = _generation;
+    final listVersion = _listVersion;
     return () {
-      if (_stateIfStill(generation) case final latest?) {
+      final latest = _stateIfStill(generation);
+      if (latest != null && listVersion == _listVersion) {
         state = AsyncData(revert(latest));
       }
     };

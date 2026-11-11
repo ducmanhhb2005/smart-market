@@ -3,18 +3,21 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_market/core/network/api_exception.dart';
+import 'package:smart_market/core/network/network.dart' show CancelToken;
 import 'package:smart_market/core/network/paginated.dart';
 import 'package:smart_market/core/state/paginated_controller.dart';
 
 /// 45 items, served 20 per page.
 final _all = [for (var i = 1; i <= 45; i++) 'item-$i'];
 final _requests = <(String, int)>[];
+final _tokens = <CancelToken>[];
 Object? _failPage;
 Completer<void>? _gate;
 
 final _itemsProvider = paginatedProvider<String, String>((ref, filter) {
   return (request, cancelToken) async {
     _requests.add((filter, request.page));
+    _tokens.add(cancelToken);
     await _gate?.future;
     if (_failPage == request.page) throw const NetworkException();
     final start = (request.page - 1) * request.limit;
@@ -33,6 +36,7 @@ void main() {
 
   setUp(() {
     _requests.clear();
+    _tokens.clear();
     _failPage = null;
     _gate = null;
     container = ProviderContainer.test();
@@ -131,6 +135,19 @@ void main() {
     expect(_requests, [('all', 1), ('fridge', 1)]);
   });
 
+  test('disposing the list cancels its page requests (STATE-11)', () async {
+    await firstPage();
+    _gate = Completer<void>();
+    unawaited(notifier().loadMore());
+    await Future<void>.delayed(Duration.zero);
+    expect(_tokens.last.isCancelled, isFalse);
+
+    container.dispose();
+
+    expect(_tokens.last.isCancelled, isTrue);
+    _gate!.complete();
+  });
+
   group('optimistic updates', () {
     String done(String item) => '$item done';
 
@@ -178,6 +195,47 @@ void main() {
       undo();
       expect(current().items.take(3), ['item-1', 'item-2', 'item-3']);
       expect(current().total, 45);
+    });
+
+    test('a removeWhere undo after a refetch keeps the server list', () async {
+      await firstPage();
+      final undo = notifier().removeWhere((i) => i == 'item-2');
+
+      await container.refresh(_itemsProvider('all').future);
+      undo();
+
+      expect(current().items, _all.take(20));
+      expect(current().total, 45);
+    });
+
+    test('a removal made during a refresh is not undone onto the refreshed '
+        'list', () async {
+      await firstPage();
+      _gate = Completer<void>();
+
+      final refreshing = container.refresh(_itemsProvider('all').future);
+      final undo = notifier().removeWhere((i) => i == 'item-2');
+      _gate!.complete();
+      await refreshing;
+      await Future<void>.delayed(Duration.zero);
+      undo();
+
+      // The server still has item-2 (the delete failed): once, not twice.
+      expect(current().items, _all.take(20));
+      expect(current().total, 45);
+    });
+
+    test('an undo before the refresh lands still reverts', () async {
+      await firstPage();
+      _gate = Completer<void>();
+
+      final refreshing = container.refresh(_itemsProvider('all').future);
+      notifier().removeWhere((i) => i == 'item-2')();
+      expect(current().items.take(2), ['item-1', 'item-2']);
+
+      _gate!.complete();
+      await refreshing;
+      expect(current().items, _all.take(20));
     });
 
     test('an update during a refresh does not let loadMore append onto the '
