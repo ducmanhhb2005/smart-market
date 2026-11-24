@@ -43,6 +43,7 @@ export class AuthController {
       email: dto.email,
       password: dto.password,
       username: dto.username,
+      displayName: dto.displayName,
     });
 
     return RegisterResponseDto.fromDomain(result.user);

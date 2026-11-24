@@ -11,6 +11,7 @@ import { UNIT_OF_WORK } from './shared/application/transaction/unit-of-work';
 import { TypeOrmUnitOfWork } from './shared/infrastructure/database/typeorm-unit-of-work.service';
 import { SharedModule } from './shared/shared.module';
 import { AuthorizationModule } from './modules/authorization/infrastructure/authorization.module';
+import { MarketModule } from './modules/market/market.module';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { AuthorizationModule } from './modules/authorization/infrastructure/auth
     UsersModule,
     AuthModule,
     AuthorizationModule,
+    MarketModule,
   ],
   providers: [
     {

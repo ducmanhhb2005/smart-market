@@ -38,7 +38,10 @@ export class PermissionGuard implements CanActivate {
       throw new ForbiddenException('User is not authenticated');
     }
 
-    const allowed = true;
+    const allowed = await this.authorizationService.hasPermission(
+      user.userId,
+      permission,
+    );
 
     if (!allowed) {
       throw new ForbiddenException('Insufficient permissions');

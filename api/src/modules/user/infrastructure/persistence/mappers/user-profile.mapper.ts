@@ -14,6 +14,7 @@ export class UserProfileMapper {
       timezone: entity.timezone,
       locale: entity.locale,
       dateOfBirth: entity.dateOfBirth,
+      gender: entity.gender,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
     });
@@ -32,6 +33,7 @@ export class UserProfileMapper {
     entity.timezone = profile.getTimezone();
     entity.locale = profile.getLocale();
     entity.dateOfBirth = profile.getDateOfBirth();
+    entity.gender = profile.getGender();
 
     return entity;
   }

@@ -25,10 +25,7 @@ export class GetCurrentUserUseCase {
   ) {}
 
   async execute(input: GetCurrentUserInput): Promise<GetCurrentUserOutput> {
-    console.log('input:', input);
     const user = await this.userRepository.findById(input.userId);
-
-    console.log('user :', user);
 
     if (!user) {
       throw new UserNotFoundError();
