@@ -56,7 +56,6 @@ export class UserController {
     @CurrentUser()
     user: AuthenticatedUser,
   ): Promise<UserResponseDto> {
-    console.log(user);
     const result = await this.getCurrentUserUseCase.execute({
       userId: user.userId,
     });
@@ -66,7 +65,7 @@ export class UserController {
 
   @Get()
   @UseGuards(JwtAuthGuard, PermissionGuard)
-  @RequirePermission('')
+  @RequirePermission('market.admin')
   async findUsers(@Query() query: ListUsersDto): Promise<UserListResponseDto> {
     const result = await this.listUsersUseCase.execute({
       page: query.page,

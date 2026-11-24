@@ -3,6 +3,12 @@ import { randomUUID } from 'crypto';
 
 const permissions = [
   {
+    code: 'market.admin',
+    resource: 'market',
+    action: 'admin',
+    description: 'Manage Smart Market accounts, catalog and activity',
+  },
+  {
     code: 'users.read',
     resource: 'users',
     action: 'read',
@@ -95,23 +101,21 @@ export async function seedAuthorization(dataSource: DataSource): Promise<void> {
   const rolePermissionRepository = dataSource.getRepository('role_permissions');
 
   for (const permission of permissions) {
-    await permissionRepository.upsert(
-      {
-        id: randomUUID(),
-        ...permission,
-      },
-      ['code'],
-    );
+    await permissionRepository
+      .createQueryBuilder()
+      .insert()
+      .values({ id: randomUUID(), ...permission })
+      .orUpdate(['resource', 'action', 'description'], ['code'])
+      .execute();
   }
 
   for (const role of roles) {
-    await roleRepository.upsert(
-      {
-        id: randomUUID(),
-        ...role,
-      },
-      ['code'],
-    );
+    await roleRepository
+      .createQueryBuilder()
+      .insert()
+      .values({ id: randomUUID(), ...role })
+      .orUpdate(['name', 'description', 'is_system'], ['code'])
+      .execute();
   }
 
   const userRole = await roleRepository.findOne({

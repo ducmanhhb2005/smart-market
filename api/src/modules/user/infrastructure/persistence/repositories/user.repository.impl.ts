@@ -9,7 +9,6 @@ export class UserRepositoryImpl implements UserRepository {
   constructor(private readonly repository: Repository<UserOrmEntity>) {}
 
   async findById(id: string): Promise<User | null> {
-    console.log('id :', id);
     const entity = await this.repository.findOne({
       where: { id },
     });
