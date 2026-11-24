@@ -4,6 +4,8 @@ abstract final class AppRoutes {
   static const splash = '/splash';
   static const login = '/login';
   static const register = '/register';
+  static const verify = '/verify-email';
+  static const forgot = '/forgot-password';
 
   // Bottom navigation tabs.
   static const home = '/';
@@ -21,5 +23,5 @@ abstract final class AppRoutes {
   static const accountEditSegment = 'edit';
 
   /// Routes reachable while signed out.
-  static const publicRoutes = {login, register};
+  static const publicRoutes = {login, register, verify, forgot};
 }

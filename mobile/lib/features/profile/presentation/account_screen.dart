@@ -5,6 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_market/app/router/routes.dart';
 import 'package:smart_market/core/auth/auth.dart';
+import 'package:smart_market/core/config/app_config.dart';
+import 'package:smart_market/features/auth/presentation/account_security_screen.dart';
+import 'package:smart_market/features/market/presentation/market_widgets.dart';
+import 'package:smart_market/features/market/presentation/notifications_screen.dart';
 import 'package:smart_market/features/profile/profile.dart';
 import 'package:smart_market/features/profile/profile_providers.dart';
 import 'package:smart_market/l10n/gen/app_localizations.dart';
@@ -41,6 +45,7 @@ class AccountScreen extends ConsumerWidget {
 
     final profile = ref.watch(myProfileProvider);
     final loggingOut = ref.watch(logoutMutation).isPending;
+    final useFake = ref.watch(appConfigProvider).useFakeApi;
 
     return Scaffold(
       body: SafeArea(
@@ -72,8 +77,6 @@ class AccountScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.xl),
               Padding(
                 padding: AppSpacing.pagePadding,
-                // Only an existing profile can be edited: the backend has no
-                // endpoint to create one, so saving would fail.
                 child: AppListTile(
                   icon: Icons.edit_outlined,
                   title: l10n.profileEdit,
@@ -83,6 +86,36 @@ class AccountScreen extends ConsumerWidget {
                   onTap: profile.value == null
                       ? null
                       : () => context.push(AppRoutes.accountEdit),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Padding(
+                padding: AppSpacing.pagePadding,
+                child: Column(
+                  spacing: AppSpacing.sm,
+                  children: [
+                    if (!useFake)
+                      MarketRow(
+                        title: 'Đổi mật khẩu',
+                        subtitle: 'Bảo mật tài khoản của bạn',
+                        icon: Icons.lock_outline,
+                        onTap: () =>
+                            pushMarket(context, const ChangePasswordScreen()),
+                      ),
+                    MarketRow(
+                      title: 'Nhóm gia đình',
+                      subtitle: 'Quyền và thành viên của bạn',
+                      icon: Icons.people_outline,
+                      onTap: () => context.go(AppRoutes.family),
+                    ),
+                    MarketRow(
+                      title: 'Thông báo',
+                      subtitle: 'Cảnh báo và phân công nhiệm vụ',
+                      icon: Icons.notifications_none,
+                      onTap: () =>
+                          pushMarket(context, const NotificationsScreen()),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: AppSpacing.xxl),

@@ -20,6 +20,7 @@ _RegisterRequest _$RegisterRequestFromJson(Map<String, dynamic> json) =>
       email: json['email'] as String,
       password: json['password'] as String,
       username: json['username'] as String?,
+      displayName: json['displayName'] as String?,
     );
 
 Map<String, dynamic> _$RegisterRequestToJson(_RegisterRequest instance) =>
@@ -27,6 +28,7 @@ Map<String, dynamic> _$RegisterRequestToJson(_RegisterRequest instance) =>
       'email': instance.email,
       'password': instance.password,
       'username': ?instance.username,
+      'displayName': ?instance.displayName,
     };
 
 _RefreshRequest _$RefreshRequestFromJson(Map<String, dynamic> json) =>

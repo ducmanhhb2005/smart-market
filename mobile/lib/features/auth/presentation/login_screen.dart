@@ -124,6 +124,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     onPressed: _submit,
                   ),
                   const SizedBox(height: AppSpacing.sm),
+                  if (!useFakeApi)
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      children: [
+                        TextButton(
+                          onPressed: () => context.go(
+                            AppRoutes.forgot,
+                            extra: _email.text.trim(),
+                          ),
+                          child: const Text('Quên mật khẩu?'),
+                        ),
+                        TextButton(
+                          onPressed: () => context.go(
+                            AppRoutes.verify,
+                            extra: _email.text.trim(),
+                          ),
+                          child: const Text('Xác thực email'),
+                        ),
+                      ],
+                    ),
                   TextButton(
                     onPressed: () => context.go(AppRoutes.register),
                     child: Text(l10n.authNoAccount),

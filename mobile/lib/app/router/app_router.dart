@@ -6,6 +6,7 @@ import 'package:smart_market/app/router/session_redirect.dart';
 import 'package:smart_market/app/shell/home_shell.dart';
 import 'package:smart_market/app/shell/splash_screen.dart';
 import 'package:smart_market/core/auth/auth.dart';
+import 'package:smart_market/features/auth/presentation/account_security_screen.dart';
 import 'package:smart_market/features/auth/presentation/login_screen.dart';
 import 'package:smart_market/features/auth/presentation/register_screen.dart';
 import 'package:smart_market/features/home/presentation/home_screen.dart';
@@ -43,6 +44,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.register,
         builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.verify,
+        builder: (context, state) => AccountSecurityScreen(
+          reset: false,
+          email: state.extra as String? ?? '',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.forgot,
+        builder: (context, state) => AccountSecurityScreen(
+          reset: true,
+          email: state.extra as String? ?? '',
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => HomeShell(shell: shell),
