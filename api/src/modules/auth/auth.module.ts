@@ -37,6 +37,9 @@ import { JwtAuthGuard } from './presentation/http/guards/jwt-auth-guard';
 import { SessionAuthenticationService } from './application/services/session-authentication.service';
 import { PermissionGuard } from '../authorization/presentation/guards/permission.guard';
 import { AuthorizationModule } from '../authorization/infrastructure/authorization.module';
+import { AccountSecurityService } from './application/services/account-security.service';
+import { AccountMailer } from './infrastructure/account-mailer.service';
+import { AccountSecurityController } from './presentation/controllers/account-security.controller';
 
 @Module({
   imports: [
@@ -59,9 +62,11 @@ import { AuthorizationModule } from '../authorization/infrastructure/authorizati
       }),
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, AccountSecurityController],
   providers: [
     RegisterUserUseCase,
+    AccountSecurityService,
+    AccountMailer,
     LoginUseCase,
     RefreshSessionUseCase,
     LogoutSessionUseCase,
