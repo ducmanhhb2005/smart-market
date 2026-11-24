@@ -134,6 +134,7 @@ export class UserController {
       timezone: dto.timezone,
       locale: dto.locale,
       dateOfBirth: dto.dateOfBirth,
+      gender: dto.gender,
     });
 
     return UserProfileResponseDto.fromDomain(result.profile);

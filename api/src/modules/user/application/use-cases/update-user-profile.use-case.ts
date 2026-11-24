@@ -27,6 +27,7 @@ export class UpdateUserProfileUseCase {
     timezone?: string | null;
     locale?: string | null;
     dateOfBirth?: string | null;
+    gender?: string | null;
   }): Promise<{ profile: UserProfile }> {
     const allowed = await this.userAuthorizationService.canUpdateUser(
       input.actorUserId,
@@ -54,6 +55,7 @@ export class UpdateUserProfileUseCase {
       timezone: input.timezone,
       locale: input.locale,
       dateOfBirth: input.dateOfBirth,
+      gender: input.gender,
     });
 
     const savedProfile = await this.userProfileRepository.save(profile);

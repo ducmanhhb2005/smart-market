@@ -10,6 +10,7 @@ export class UserProfileResponseDto {
   timezone: string | null;
   locale: string | null;
   dateOfBirth: string | null;
+  gender: string | null;
   createdAt: Date;
   updatedAt: Date;
 
@@ -25,6 +26,7 @@ export class UserProfileResponseDto {
     response.timezone = profile.getTimezone();
     response.locale = profile.getLocale();
     response.dateOfBirth = profile.getDateOfBirth();
+    response.gender = profile.getGender();
     response.createdAt = profile.getCreatedAt();
     response.updatedAt = profile.getUpdatedAt();
 

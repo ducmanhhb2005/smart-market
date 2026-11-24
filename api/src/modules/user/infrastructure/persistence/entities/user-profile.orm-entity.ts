@@ -81,6 +81,9 @@ export class UserProfileOrmEntity {
   })
   dateOfBirth: string | null;
 
+  @Column({ name: 'gender', type: 'varchar', length: 20, nullable: true })
+  gender: string | null;
+
   @CreateDateColumn({
     name: 'created_at',
     type: 'timestamptz',

@@ -9,6 +9,7 @@ export interface CreateUserProfileProps {
   timezone?: string | null;
   locale?: string | null;
   dateOfBirth?: string | null;
+  gender?: string | null;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -25,6 +26,7 @@ export class UserProfile {
     private timezone: string | null,
     private locale: string | null,
     private dateOfBirth: string | null,
+    private gender: string | null,
     private readonly createdAt: Date,
     private updatedAt: Date,
   ) {}
@@ -43,6 +45,7 @@ export class UserProfile {
       props.timezone ?? null,
       props.locale ?? null,
       props.dateOfBirth ?? null,
+      props.gender ?? null,
       props.createdAt ?? now,
       props.updatedAt ?? now,
     );
@@ -88,6 +91,10 @@ export class UserProfile {
     return this.dateOfBirth;
   }
 
+  getGender(): string | null {
+    return this.gender;
+  }
+
   getCreatedAt(): Date {
     return this.createdAt;
   }
@@ -105,6 +112,7 @@ export class UserProfile {
     timezone?: string | null;
     locale?: string | null;
     dateOfBirth?: string | null;
+    gender?: string | null;
   }): void {
     if (props.firstName !== undefined) {
       this.firstName = props.firstName;
@@ -136,6 +144,9 @@ export class UserProfile {
 
     if (props.dateOfBirth !== undefined) {
       this.dateOfBirth = props.dateOfBirth;
+    }
+    if (props.gender !== undefined) {
+      this.gender = props.gender;
     }
 
     this.updatedAt = new Date();
