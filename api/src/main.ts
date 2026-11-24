@@ -15,6 +15,12 @@ async function bootstrap() {
   const apiVersion = configService.getOrThrow<string>('app.apiVersion');
 
   app.setGlobalPrefix(`${apiPrefix}/${apiVersion}`);
+  const origins = configService
+    .getOrThrow<string>('cors.origin')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  app.enableCors({ origin: origins });
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
