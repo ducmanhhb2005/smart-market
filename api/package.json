@@ -7,6 +7,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "seed": "ts-node src/database/seeds/run-seeds.ts",
+    "admin:create": "ts-node src/database/seeds/create-market-admin.ts",
     "g:module": "npx tsx scripts/generate-module.ts",
     "build": "nest build",
     "deploy": "nest deploy",
