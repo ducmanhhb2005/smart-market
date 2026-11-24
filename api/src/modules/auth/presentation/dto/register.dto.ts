@@ -19,6 +19,12 @@ export class RegisterDto {
 
   @IsOptional()
   @IsString()
+  @MinLength(1)
+  @MaxLength(150)
+  displayName?: string;
+
+  @IsOptional()
+  @IsString()
   @MinLength(3)
   @MaxLength(100)
   @Matches(/^[a-zA-Z0-9_.-]+$/)
