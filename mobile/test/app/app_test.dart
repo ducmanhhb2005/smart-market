@@ -38,8 +38,10 @@ void main() {
     );
     await tester.tap(find.widgetWithText(FilledButton, l10n.authLogin));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
 
     expect(find.byType(AppNavigationBar), findsOneWidget);
-    expect(find.text(l10n.homeGreeting('minhanh')), findsOneWidget);
+    expect(find.text(l10n.homeGreeting('Nguyễn Minh Anh')), findsOneWidget);
   });
 }

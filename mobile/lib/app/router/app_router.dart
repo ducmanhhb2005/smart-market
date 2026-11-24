@@ -3,16 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_market/app/router/routes.dart';
 import 'package:smart_market/app/router/session_redirect.dart';
-import 'package:smart_market/app/shell/coming_soon_screen.dart';
 import 'package:smart_market/app/shell/home_shell.dart';
 import 'package:smart_market/app/shell/splash_screen.dart';
 import 'package:smart_market/core/auth/auth.dart';
 import 'package:smart_market/features/auth/presentation/login_screen.dart';
 import 'package:smart_market/features/auth/presentation/register_screen.dart';
 import 'package:smart_market/features/home/presentation/home_screen.dart';
+import 'package:smart_market/features/market/presentation/family_screen.dart';
+import 'package:smart_market/features/market/presentation/fridge_screen.dart';
+import 'package:smart_market/features/market/presentation/meals_screen.dart';
+import 'package:smart_market/features/market/presentation/shopping_screen.dart';
 import 'package:smart_market/features/profile/presentation/account_screen.dart';
 import 'package:smart_market/features/profile/presentation/edit_profile_screen.dart';
-import 'package:smart_market/l10n/gen/app_localizations.dart';
 
 /// The app router. Created once; it re-runs [sessionRedirect] whenever the
 /// session changes (sign in, sign out, expiry).
@@ -65,10 +67,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          _comingSoonBranch(AppRoutes.shopping, (l10n) => l10n.navShopping),
-          _comingSoonBranch(AppRoutes.fridge, (l10n) => l10n.navFridge),
-          _comingSoonBranch(AppRoutes.meals, (l10n) => l10n.navMeals),
-          _comingSoonBranch(AppRoutes.family, (l10n) => l10n.navFamily),
+          _marketBranch(AppRoutes.shopping, const ShoppingScreen()),
+          _marketBranch(AppRoutes.fridge, const FridgeScreen()),
+          _marketBranch(AppRoutes.meals, const MealsScreen()),
+          _marketBranch(AppRoutes.family, const FamilyScreen()),
         ],
       ),
     ],
@@ -77,18 +79,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-/// A tab whose feature isn't built yet. Replace with the feature's routes.
-StatefulShellBranch _comingSoonBranch(
-  String path,
-  String Function(AppLocalizations l10n) title,
-) {
+StatefulShellBranch _marketBranch(String path, Widget screen) {
   return StatefulShellBranch(
-    routes: [
-      GoRoute(
-        path: path,
-        builder: (context, state) =>
-            ComingSoonScreen(title: title(AppLocalizations.of(context))),
-      ),
-    ],
+    routes: [GoRoute(path: path, builder: (context, state) => screen)],
   );
 }

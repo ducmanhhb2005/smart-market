@@ -59,6 +59,8 @@ void main() {
 
     backOnline.complete();
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
 
     expect(find.byType(AppNavigationBar), findsOneWidget);
   });

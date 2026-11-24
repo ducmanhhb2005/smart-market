@@ -9,12 +9,14 @@ class HeroCard extends StatelessWidget {
     required this.title,
     this.value,
     this.caption,
+    this.progress,
     this.onTap,
   });
 
   final String title;
   final String? value;
   final String? caption;
+  final double? progress;
   final VoidCallback? onTap;
 
   @override
@@ -49,6 +51,15 @@ class HeroCard extends StatelessWidget {
                 Text(
                   caption,
                   style: textTheme.bodySmall?.copyWith(color: onPrimary),
+                ),
+              ],
+              if (progress case final progress?) ...[
+                const SizedBox(height: AppSpacing.md),
+                LinearProgressIndicator(
+                  value: progress,
+                  color: onPrimary,
+                  backgroundColor: onPrimary.withValues(alpha: 0.24),
+                  borderRadius: AppRadius.pillBorder,
                 ),
               ],
             ],
