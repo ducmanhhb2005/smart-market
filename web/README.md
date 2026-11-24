@@ -1,4 +1,7 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Đi chợ thông minh · Quản trị
+
+Trang Next.js quản lý tài khoản, danh mục thực phẩm, đơn vị đo và nhật ký.
+Xem [hướng dẫn chạy cùng Backend và Mobile](../docs/huong-dan/chay-smart-market.md).
 
 ## Getting Started
 

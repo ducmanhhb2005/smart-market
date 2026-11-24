@@ -34,8 +34,23 @@ them with `/review-mr`.
 
 ## Run
 
+Xem [hướng dẫn chạy đầy đủ Backend, Web quản trị và Flutter](../docs/huong-dan/chay-smart-market.md)
+để chạy Mobile với dữ liệu thật và nhận mã xác thực ở Mailpit.
+
+### Chạy demo trên máy Windows
+
+Lệnh sau dùng cấu hình Web đã có trong workspace và bật dữ liệu mẫu. Tài khoản demo là
+`demo@smartmarket.vn`, mật khẩu `password123`. Chạy từ thư mục `mobile`.
+
+```powershell
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:3000/api/v1 --dart-define=USE_FAKE_API=true
+```
+
+Đọc [đối chiếu với bản core cũ](docs/merge-2026-11-21.md) để xem phạm vi
+tích hợp và trạng thái các tính năng tại ngày 21/11/2026.
+
 ```bash
-# Against the local backend (api/: docker compose up, migrate, seed, npm run start:dev)
+# Against a running backend
 flutter run --dart-define-from-file=env/dev.json
 
 # Without a backend: copy env/example.json to env/fake.json and set
@@ -65,7 +80,7 @@ lib/
               error · forms · format · logging
   ui/         design tokens from Figma (AppColors, AppSpacing, AppRadius, Inter) and
               generic widgets
-  features/   auth, home, profile (reference slice); one folder per resource
+  features/   auth, home, profile, market (family, shopping, fridge, meals, reports)
   l10n/       app_vi.arb (template), app_en.arb
 ```
 
@@ -85,20 +100,13 @@ Riverpod 3 with hand-written providers:
 | Retries | `appRetryPolicy` on the `ProviderScope`: transient errors only |
 | Errors | `ApiException` subclasses → `errorMessageOf(...)` → Vietnamese message |
 
-Most backend endpoints the features need don't exist yet; build the screen
-against a `Fake<Resource>Api` (see `features/profile/profile_api.dart`) and switch
-to the HTTP one when the endpoint lands.
+The HTTP APIs use the NestJS backend. `USE_FAKE_API=true` enables in-memory
+data for previewing the app without running the backend.
 
-## Backend gaps
-
-Where the live backend (`api/`) doesn't match the contract the app and its
-fakes follow yet. Reported to the API team; the app is built for the contract.
+## Backend contract notes
 
 | Gap | Effect in the app |
 |---|---|
 | `LoginDto` doesn't accept the device fields (`deviceFingerprint`, `deviceType`, `deviceName`) and `forbidNonWhitelisted` is on | The app doesn't send them; no per-device sessions |
 | Validation errors come back as `HTTP_ERROR` without per-field details | Forms validate locally first; a server-side field error shows as a general message |
-| A missing profile answers `500 INTERNAL_SERVER_ERROR` instead of `404 USER_PROFILE_NOT_FOUND`, and no profile row is ever created | Account and Edit profile show an error for every real user |
-| No endpoint verifies a `pending` account's email | A new account can't sign in until it is activated in the database |
 | Email and username conflicts share the code `CONFLICT` | Sign-up says "email or username already in use" |
-| No group, fridge, shopping, meal, recipe, statistics, notification or upload APIs | Those features run on fakes only |
