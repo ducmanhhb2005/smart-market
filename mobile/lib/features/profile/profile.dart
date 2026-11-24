@@ -56,6 +56,7 @@ UpdateUserProfileRequest buildProfileUpdate({
   required String displayName,
   required String phone,
   required DateTime? dateOfBirth,
+  String? gender,
 }) {
   return UpdateUserProfileRequest(
     firstName: _clean(firstName),
@@ -63,6 +64,7 @@ UpdateUserProfileRequest buildProfileUpdate({
     displayName: _clean(displayName),
     phone: _clean(phone),
     dateOfBirth: dateOfBirth == null ? null : formatDateOfBirth(dateOfBirth),
+    gender: gender,
   );
 }
 

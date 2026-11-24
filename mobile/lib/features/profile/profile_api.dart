@@ -47,13 +47,8 @@ class HttpProfileApi implements ProfileApi {
   }
 }
 
-/// In-memory [ProfileApi] (HTTP-11), following the agreed contract: a user
-/// without a profile row gets `404 USER_PROFILE_NOT_FOUND` on read and on
-/// update (there is no endpoint to create one yet).
-///
-/// The live backend doesn't match it yet: it answers a missing profile with
-/// `500 INTERNAL_SERVER_ERROR` and never creates profile rows, so against it
-/// the profile screens show an error (see README, "Backend gaps").
+/// In-memory [ProfileApi] (HTTP-11). Requests for a missing profile return
+/// `404 USER_PROFILE_NOT_FOUND`.
 class FakeProfileApi implements ProfileApi {
   FakeProfileApi({
     this._latency = const Duration(milliseconds: 300),
@@ -107,6 +102,7 @@ class FakeProfileApi implements ProfileApi {
       displayName: dto.displayName,
       phone: dto.phone,
       dateOfBirth: dto.dateOfBirth,
+      gender: dto.gender,
       updatedAt: DateTime.now().toUtc(),
     );
   }

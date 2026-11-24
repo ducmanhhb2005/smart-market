@@ -20,6 +20,7 @@ abstract class UserProfileResponse with _$UserProfileResponse {
 
     /// `YYYY-MM-DD`.
     String? dateOfBirth,
+    String? gender,
     required DateTime createdAt,
     required DateTime updatedAt,
   }) = _UserProfileResponse;
@@ -43,6 +44,7 @@ abstract class UpdateUserProfileRequest with _$UpdateUserProfileRequest {
 
     /// `YYYY-MM-DD`.
     String? dateOfBirth,
+    String? gender,
   }) = _UpdateUserProfileRequest;
 
   factory UpdateUserProfileRequest.fromJson(Map<String, dynamic> json) =>

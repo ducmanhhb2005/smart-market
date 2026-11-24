@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:smart_market/core/auth/auth.dart';
 import 'package:smart_market/core/error/error_message.dart';
 import 'package:smart_market/core/format/formatters.dart';
 import 'package:smart_market/core/forms/validators.dart';
@@ -74,6 +75,7 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
   late final _phone = TextEditingController(text: widget.profile?.phone);
   final _dateOfBirthText = TextEditingController();
   late DateTime? _dateOfBirth = parseDateOfBirth(widget.profile?.dateOfBirth);
+  late String _gender = widget.profile?.gender ?? '';
 
   @override
   void didChangeDependencies() {
@@ -129,6 +131,7 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
             displayName: _displayName.text,
             phone: _phone.text,
             dateOfBirth: _dateOfBirth,
+            gender: _gender.isEmpty ? null : _gender,
           ),
         );
     if (!mounted) return;
@@ -148,6 +151,8 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
     final l10n = AppLocalizations.of(context);
     final validators = Validators(l10n);
     final saving = ref.watch(updateMyProfileMutation).isPending;
+    final session = ref.watch(sessionControllerProvider).value;
+    final email = session is Authenticated ? session.user.email : null;
 
     Validator name(String label) =>
         validators.maxLength(label, ProfileRules.nameMaxLength);
@@ -163,6 +168,14 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
         ),
         children: [
           SectionTitle(l10n.profilePersonalInfo),
+          if (email != null) ...[
+            Text('Email', style: Theme.of(context).textTheme.labelLarge),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              child: SelectableText(email),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
           AppTextField(
             label: l10n.profileLastName,
             controller: _lastName,
@@ -212,6 +225,20 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
                     icon: const Icon(Icons.close_rounded),
                     onPressed: _clearDateOfBirth,
                   ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          DropdownButtonFormField<String>(
+            decoration: const InputDecoration(labelText: 'Giới tính'),
+            initialValue: _gender,
+            items: const [
+              DropdownMenuItem(value: '', child: Text('Không chọn')),
+              DropdownMenuItem(value: 'female', child: Text('Nữ')),
+              DropdownMenuItem(value: 'male', child: Text('Nam')),
+              DropdownMenuItem(value: 'other', child: Text('Khác')),
+            ],
+            onChanged: saving
+                ? null
+                : (value) => setState(() => _gender = value ?? ''),
           ),
           const SizedBox(height: AppSpacing.xxl),
           AppButton(

@@ -17,6 +17,7 @@ _UserProfileResponse _$UserProfileResponseFromJson(Map<String, dynamic> json) =>
       timezone: json['timezone'] as String?,
       locale: json['locale'] as String?,
       dateOfBirth: json['dateOfBirth'] as String?,
+      gender: json['gender'] as String?,
       createdAt: DateTime.parse(json['createdAt'] as String),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
     );
@@ -33,6 +34,7 @@ Map<String, dynamic> _$UserProfileResponseToJson(
   'timezone': ?instance.timezone,
   'locale': ?instance.locale,
   'dateOfBirth': ?instance.dateOfBirth,
+  'gender': ?instance.gender,
   'createdAt': instance.createdAt.toIso8601String(),
   'updatedAt': instance.updatedAt.toIso8601String(),
 };
@@ -45,6 +47,7 @@ _UpdateUserProfileRequest _$UpdateUserProfileRequestFromJson(
   displayName: json['displayName'] as String?,
   phone: json['phone'] as String?,
   dateOfBirth: json['dateOfBirth'] as String?,
+  gender: json['gender'] as String?,
 );
 
 Map<String, dynamic> _$UpdateUserProfileRequestToJson(
@@ -55,4 +58,5 @@ Map<String, dynamic> _$UpdateUserProfileRequestToJson(
   'displayName': instance.displayName,
   'phone': instance.phone,
   'dateOfBirth': instance.dateOfBirth,
+  'gender': instance.gender,
 };

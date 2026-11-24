@@ -50,6 +50,7 @@ void main() {
       'displayName': null,
       'phone': null,
       'dateOfBirth': null,
+      'gender': null,
     });
   });
 }
