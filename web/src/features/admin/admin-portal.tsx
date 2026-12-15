@@ -4,6 +4,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
+  Apple,
   ShoppingBasket,
   ClipboardList,
   House,
@@ -12,14 +13,17 @@ import {
   RefreshCw,
   Ruler,
   ShieldCheck,
+  Sparkles,
   Tags,
   UserCheck,
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { HttpClient } from "@/lib/http/http-client";
 import { HttpError } from "@/lib/http/http-error";
+import type { AdminCredentials } from "./admin-api";
 import { type AdminAction, type Dashboard } from "./admin-data";
+import { Foods } from "./admin-foods";
+import { adminService } from "./admin-service";
 import {
   Accounts,
   Audit,
@@ -28,13 +32,11 @@ import {
   panelClass,
 } from "./admin-views";
 
-const client = new HttpClient({ baseUrl: "" });
-const address = "/api/admin";
-const rootKey = ["admin-dashboard"];
 const firstPage = { search: "", page: 1 };
 const navigation = [
   { id: "overview", label: "Tổng quan", icon: LayoutDashboard },
   { id: "accounts", label: "Tài khoản", icon: Users },
+  { id: "foods", label: "Thực phẩm", icon: Apple },
   { id: "category", label: "Danh mục", icon: Tags },
   { id: "unit", label: "Đơn vị đo", icon: Ruler },
   { id: "audit", label: "Nhật ký", icon: ClipboardList },
@@ -69,7 +71,7 @@ function SignIn({
   busy,
   error,
 }: {
-  login: (input: { email: string; password: string }) => void;
+  login: (input: AdminCredentials) => void;
   busy: boolean;
   error: string;
 }) {
@@ -159,6 +161,11 @@ function Overview({
       icon: UserCheck,
     },
     { label: "Nhóm gia đình", value: dashboard.summary.families, icon: House },
+    {
+      label: "Trợ lý OpenAI",
+      value: dashboard.ai?.configured ? "Đã cấu hình" : "Chưa cấu hình",
+      icon: Sparkles,
+    },
   ];
   return (
     <div className="grid gap-6">
@@ -202,19 +209,16 @@ export function AdminPortal() {
     success: boolean;
     message: string;
   }>();
+  const dashboardOptions = adminService.dashboard(filter);
   const dashboard = useQuery({
-    queryKey: [...rootKey, filter],
-    queryFn: ({ signal }) =>
-      client.get<Dashboard>(address, { params: filter, signal }),
-    retry: false,
+    ...dashboardOptions,
     enabled: !rejected,
     placeholderData: (previous) => previous,
   });
   const login = useMutation({
-    mutationFn: (input: { email: string; password: string }) =>
-      client.post<Dashboard, object>(address, { operation: "login", ...input }),
+    ...adminService.login(),
     onSuccess: (data) => {
-      queries.setQueryData([...rootKey, firstPage], data);
+      queries.setQueryData(adminService.dashboard(firstPage).queryKey, data);
       setFilter(firstPage);
       setSection("overview");
       setFeedback(undefined);
@@ -222,36 +226,34 @@ export function AdminPortal() {
     },
   });
   const logout = useMutation({
-    mutationFn: () =>
-      client.post<{ ok: true }, object>(address, { operation: "logout" }),
+    ...adminService.logout(),
     onSuccess: () => {
       setRejected(true);
       login.reset();
-      queries.removeQueries({ queryKey: rootKey });
+      queries.removeQueries({ queryKey: adminService.key });
     },
     onError: (error) =>
       setFeedback({ success: false, message: errorText(error) }),
   });
-  const change = useMutation({
-    mutationFn: (operation: AdminAction) =>
-      client.post<{ ok: true }, object>(address, {
-        operation: "action",
-        ...operation,
-      }),
-  });
+  const change = useMutation(adminService.applyAction());
 
   async function act(operation: AdminAction) {
     try {
       await change.mutateAsync(operation);
-      const result = await dashboard.refetch();
-      if (result.data && !result.data.users.length && filter.page > 1)
-        setFilter((previous) => ({ ...previous, page: previous.page - 1 }));
+      const updated = queries.getQueryData(dashboardOptions.queryKey);
+      if (updated && !updated.users.length && filter.page > 1) {
+        setFilter((previous) =>
+          previous === filter
+            ? { ...previous, page: previous.page - 1 }
+            : previous,
+        );
+      }
       setFeedback({ success: true, message: "Đã lưu thay đổi." });
       return true;
     } catch (error) {
       if (error instanceof HttpError && error.status === 401) {
         setRejected(true);
-        queries.removeQueries({ queryKey: rootKey });
+        queries.removeQueries({ queryKey: adminService.key });
       }
       setFeedback({ success: false, message: errorText(error) });
       return false;
@@ -314,6 +316,7 @@ export function AdminPortal() {
         act={act}
       />
     ),
+    foods: <Foods data={data} busy={busy} act={act} />,
     category: (
       <Catalog
         key="categories"
