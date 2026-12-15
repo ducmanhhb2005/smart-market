@@ -22,6 +22,17 @@ class HttpMarketApi implements MarketApi {
       _http.get('/market', decode: MarketRecord.decode);
 
   @override
+  Future<MarketRecord> suggest(
+    String prompt, {
+    List<String> previous = const [],
+    int variation = 0,
+  }) => _http.post(
+    '/market/ai/suggest',
+    body: {'prompt': prompt, 'previous': previous},
+    decode: MarketRecord.decode,
+  );
+
+  @override
   Future<void> act(String action, MarketJson payload) => _http.post(
     '/market/actions',
     body: {'action': action, 'payload': payload},

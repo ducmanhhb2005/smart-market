@@ -29,6 +29,11 @@ class MarketRecord {
 
 abstract interface class MarketApi {
   Future<MarketRecord> load();
+  Future<MarketRecord> suggest(
+    String prompt, {
+    List<String> previous = const [],
+    int variation = 0,
+  });
   Future<void> act(String action, MarketJson payload);
   Future<MarketRecord> report(String from, String to);
   Future<void> saveRecipeWithPhoto(MarketJson payload, Uint8List photo);
