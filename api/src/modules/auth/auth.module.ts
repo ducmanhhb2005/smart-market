@@ -126,6 +126,7 @@ import { AccountSecurityController } from './presentation/controllers/account-se
   ],
 
   exports: [
+    AccountMailer,
     JwtAuthGuard,
     PermissionGuard,
     SessionAuthenticationService,

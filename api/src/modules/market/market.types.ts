@@ -1,3 +1,10 @@
+export interface PersonalMarketFood {
+  name: string;
+  category: string;
+  unit: string;
+  quantity: number;
+}
+
 export interface MarketItem {
   id: string;
   name: string;
@@ -8,6 +15,9 @@ export interface MarketItem {
   assigneeId: string | null;
   cost: number | null;
   purchasedAt: string | null;
+  plannedQuantity?: number;
+  unitPrice?: number | null;
+  store?: string;
 }
 
 export interface MarketList {
@@ -16,6 +26,7 @@ export interface MarketList {
   date: string;
   note: string;
   items: MarketItem[];
+  budget?: number | null;
 }
 
 export interface PantryItem {
@@ -27,6 +38,8 @@ export interface PantryItem {
   location: 'chilled' | 'frozen' | 'shelf';
   storedOn: string;
   expiresOn: string;
+  reminderDays?: number | null;
+  sourcePurchaseId?: string;
 }
 
 export interface Ingredient {
@@ -53,6 +66,7 @@ export interface MarketMeal {
   date: string;
   slot: 'breakfast' | 'lunch' | 'dinner';
   recipeId: string;
+  servings?: number;
 }
 
 export interface MarketNotice {
@@ -64,7 +78,9 @@ export interface MarketNotice {
   recipientId?: string;
 }
 
-interface Usage {
+export interface Usage {
+  name?: string;
+  reason?: string;
   category: string;
   quantity: number;
   unit: string;
@@ -72,11 +88,18 @@ interface Usage {
   date: string;
 }
 
-interface Purchase {
+export interface Purchase {
   itemId: string;
   category: string;
   cost: number | null;
   date: string;
+  listId?: string;
+  listName?: string;
+  name?: string;
+  unit?: string;
+  quantity?: number;
+  unitPrice?: number | null;
+  store?: string;
 }
 
 export interface MarketData {
@@ -87,6 +110,15 @@ export interface MarketData {
   events: MarketNotice[];
   usage: Usage[];
   purchases: Purchase[];
+  description: string;
+  importedPurchases: string[];
+  listHistory: {
+    listId: string;
+    title: string;
+    detail: string;
+    date: string;
+  }[];
+  completedOperations: string[];
 }
 
 export interface MarketPreferences {
@@ -119,5 +151,9 @@ export function marketData(saved?: Partial<MarketData>): MarketData {
     events: saved?.events ?? [],
     usage: saved?.usage ?? [],
     purchases: saved?.purchases ?? [],
+    description: saved?.description ?? '',
+    importedPurchases: saved?.importedPurchases ?? [],
+    listHistory: saved?.listHistory ?? [],
+    completedOperations: saved?.completedOperations ?? [],
   };
 }

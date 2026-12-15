@@ -12,6 +12,10 @@ export class AccountMailer {
         ? 'Xác thực tài khoản Đi chợ thông minh'
         : 'Đặt lại mật khẩu Đi chợ thông minh';
     const text = `Mã của bạn: ${code}. Mã có hiệu lực trong 5 phút và chỉ dùng được một lần.`;
+    return this.send(email, subject, text);
+  }
+
+  async send(email: string, subject: string, text: string): Promise<void> {
     const apiKey = process.env.MARKET_RESEND_API_KEY;
     const configuredFrom = process.env.MARKET_MAIL_FROM;
     const signal = AbortSignal.timeout(7000);

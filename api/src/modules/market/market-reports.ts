@@ -52,8 +52,10 @@ export function marketNotices(
   const today = calendarDay();
   const reminders: MarketNotice[] = [];
   if (preferences.expiry) {
-    const threshold = calendarDay(preferences.reminderDays);
     for (const item of state.fridge) {
+      const threshold = calendarDay(
+        item.reminderDays ?? preferences.reminderDays,
+      );
       if (item.expiresOn <= threshold) {
         reminders.push({
           id: `expiry-${item.id}`,
@@ -133,6 +135,8 @@ export function marketReport(state: MarketData, from: string, to: string) {
     comparison:
       previousTotal > 0 ? Math.round((total / previousTotal - 1) * 100) : null,
     missingPrices: purchases.filter((row) => row.cost === null).length,
+    purchaseHistory: purchases,
+    usageHistory: usage,
     spending: Array.from(spending, ([category, total]) => ({
       category,
       total,

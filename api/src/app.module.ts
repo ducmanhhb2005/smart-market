@@ -4,7 +4,6 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { configuration, envValidationSchema } from './config';
 import { createDatabaseConfig } from './database/database.config';
-import { AppConfig } from './config/configuration';
 import { UsersModule } from './modules/user/infrastructure/persistence/users.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UNIT_OF_WORK } from './shared/application/transaction/unit-of-work';
@@ -18,6 +17,7 @@ import { MarketModule } from './modules/market/market.module';
     ConfigModule.forRoot({
       isGlobal: true,
       cache: true,
+      envFilePath: ['.env', '../.env'],
       load: [configuration],
       validationSchema: envValidationSchema,
     }),

@@ -1,5 +1,10 @@
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import {
+  invalidAction,
+  requireOwner,
+  type MarketActor,
+} from './market-action-rules';
 import {
   amount,
   change,
@@ -12,26 +17,15 @@ import {
   word,
   type MarketPayload,
 } from './market-input';
+import { applyPantryAction } from './market-pantry';
+import { saveMarketPlan } from './market-planning';
+import { applyShoppingAction } from './market-shopping';
 import type {
   MarketData,
-  MarketItem,
-  MarketMember,
-  MarketNotice,
   MarketPreferences,
   MarketRecipe,
-  PantryItem,
+  PersonalMarketFood,
 } from './market.types';
-
-interface MarketActor {
-  id: string;
-  isOwner: boolean;
-  members: MarketMember[];
-}
-
-export function requireOwner(actor: { isOwner: boolean }): void {
-  if (!actor.isOwner)
-    throw new ForbiddenException('Chức năng dành cho trưởng nhóm.');
-}
 
 export function preferences(data: MarketPayload): MarketPreferences {
   return {
@@ -41,155 +35,6 @@ export function preferences(data: MarketPayload): MarketPreferences {
     activity: toggle(data, 'activity'),
     reminderDays: amount(data, 'reminderDays', 1, 30, true),
   };
-}
-
-function notice(state: MarketData, data: Omit<MarketNotice, 'id' | 'date'>) {
-  state.events.unshift({
-    ...data,
-    id: randomUUID(),
-    date: new Date().toISOString(),
-  });
-  state.events.length = Math.min(state.events.length, 150);
-}
-
-function purchase(state: MarketData, item: MarketItem, purchased: boolean) {
-  if (purchased && !item.purchasedAt) {
-    item.purchasedAt = new Date().toISOString();
-    state.purchases.push({
-      itemId: item.id,
-      cost: item.cost,
-      category: item.category,
-      date: item.purchasedAt,
-    });
-    notice(state, {
-      kind: 'activity',
-      title: `Đã mua ${item.name}`,
-      detail: `${item.quantity} ${item.unit}`,
-    });
-  } else if (!purchased && item.purchasedAt) {
-    state.purchases = state.purchases.filter((row) => row.itemId !== item.id);
-    item.purchasedAt = null;
-  } else if (item.purchasedAt) {
-    const record = state.purchases.find((row) => row.itemId === item.id);
-    if (record)
-      Object.assign(record, { cost: item.cost, category: item.category });
-  }
-}
-
-function shopping(
-  state: MarketData,
-  actor: MarketActor,
-  action: string,
-  data: MarketPayload,
-) {
-  if (action === 'list.save') {
-    requireOwner(actor);
-    change(state.lists, data, {
-      name: word(data, 'name'),
-      date: dateOnly(data, 'date'),
-      note: word(data, 'note', 500, false),
-      items: data.id ? entry(state.lists, uuid(data)).items : [],
-    });
-    return;
-  }
-  if (action === 'list.delete') {
-    requireOwner(actor);
-    const id = entry(state.lists, uuid(data)).id;
-    state.lists = state.lists.filter((list) => list.id !== id);
-    return;
-  }
-  const list = entry(state.lists, uuid(data, 'listId'));
-  if (action === 'item.save') {
-    requireOwner(actor);
-    const previous = data.id ? entry(list.items, uuid(data)) : undefined;
-    const priorAssignee = previous?.assigneeId;
-    const assigneeId =
-      data.assigneeId == null || data.assigneeId === ''
-        ? null
-        : uuid(data, 'assigneeId');
-    if (
-      assigneeId &&
-      !actor.members.some((member) => member.id === assigneeId)
-    ) {
-      throw new BadRequestException(
-        'Người phụ trách phải là thành viên gia đình.',
-      );
-    }
-    const item = change(list.items, data, {
-      name: word(data, 'name'),
-      quantity: amount(data, 'quantity'),
-      unit: word(data, 'unit', 30),
-      category: word(data, 'category', 60, false) || 'Khác',
-      note: word(data, 'note', 500, false),
-      assigneeId,
-      cost:
-        data.cost == null ? null : amount(data, 'cost', 0, 1_000_000_000, true),
-      purchasedAt: previous?.purchasedAt ?? null,
-    });
-    if (assigneeId && assigneeId !== priorAssignee) {
-      notice(state, {
-        kind: 'assignment',
-        title: `Bạn được giao mua ${item.name}`,
-        detail: list.name,
-        recipientId: assigneeId,
-      });
-    }
-    purchase(
-      state,
-      item,
-      data.purchased === undefined
-        ? !!item.purchasedAt
-        : toggle(data, 'purchased'),
-    );
-  } else if (action === 'item.toggle') {
-    const item = entry(list.items, uuid(data));
-    if (!actor.isOwner && item.assigneeId && item.assigneeId !== actor.id) {
-      throw new ForbiddenException('Mặt hàng được giao cho thành viên khác.');
-    }
-    purchase(state, item, toggle(data, 'purchased'));
-  } else if (action === 'item.delete') {
-    requireOwner(actor);
-    const id = entry(list.items, uuid(data)).id;
-    list.items = list.items.filter((item) => item.id !== id);
-  } else {
-    invalidAction();
-  }
-}
-
-function pantry(state: MarketData, action: string, data: MarketPayload) {
-  if (action === 'fridge.save') {
-    const storedOn = dateOnly(data, 'storedOn');
-    const expiresOn = dateOnly(data, 'expiresOn');
-    if (expiresOn < storedOn)
-      throw new BadRequestException('Hạn sử dụng phải từ ngày nhập trở đi.');
-    const item: Omit<PantryItem, 'id'> = {
-      name: word(data, 'name'),
-      quantity: amount(data, 'quantity'),
-      unit: word(data, 'unit', 30),
-      category: word(data, 'category', 60, false) || 'Khác',
-      location: choice(data, 'location', ['chilled', 'frozen', 'shelf']),
-      storedOn,
-      expiresOn,
-    };
-    change(state.fridge, data, item);
-    return;
-  }
-  const item = entry(state.fridge, uuid(data));
-  if (action === 'fridge.consume') {
-    const quantity = amount(data, 'quantity', 0.001, item.quantity);
-    state.usage.push({
-      category: item.category,
-      quantity,
-      unit: item.unit,
-      kind: choice(data, 'kind', ['used', 'waste']),
-      date: new Date().toISOString(),
-    });
-    item.quantity = Number((item.quantity - quantity).toFixed(3));
-    if (item.quantity > 0) return;
-  } else if (action !== 'fridge.delete') {
-    invalidAction();
-  }
-  state.fridge = state.fridge.filter((row) => row.id !== item.id);
 }
 
 function recipes(
@@ -252,8 +97,82 @@ function recipes(
   }
 }
 
-function invalidAction(): never {
-  throw new BadRequestException('Thao tác không hợp lệ.');
+function planMeal(
+  state: MarketData,
+  actor: MarketActor,
+  action: string,
+  data: MarketPayload,
+) {
+  requireOwner(actor);
+  if (action === 'meal.plan.save') {
+    saveMarketPlan(state, data, randomUUID);
+    return;
+  }
+  if (action === 'meal.delete') {
+    const id = entry(state.meals, uuid(data)).id;
+    state.meals = state.meals.filter((row) => row.id !== id);
+    return;
+  }
+  if (action !== 'meal.add' && action !== 'meal.save') invalidAction();
+
+  const date = dateOnly(data, 'date');
+  const slot = choice(data, 'slot', ['breakfast', 'lunch', 'dinner']);
+  const dishes = state.meals.filter(
+    (meal) => meal.date === date && meal.slot === slot,
+  );
+  const servings =
+    data.servings === undefined
+      ? undefined
+      : amount(data, 'servings', 1, 100, true);
+
+  if (action === 'meal.add') {
+    if (!Array.isArray(data.recipeIds) || !data.recipeIds.length) {
+      throw new BadRequestException('Vui lòng chọn ít nhất một món ăn.');
+    }
+    const recipeIds = new Set(
+      data.recipeIds.map(
+        (id: unknown) => entry(state.recipes, uuid({ id })).id,
+      ),
+    );
+    for (const dish of dishes) {
+      if (recipeIds.delete(dish.recipeId) && servings !== undefined)
+        dish.servings = servings;
+    }
+    for (const recipeId of recipeIds) {
+      change(
+        state.meals,
+        {},
+        {
+          date,
+          slot,
+          recipeId,
+          ...(servings === undefined ? {} : { servings }),
+        },
+      );
+    }
+    return;
+  }
+
+  const recipeId = entry(state.recipes, uuid(data, 'recipeId')).id;
+  // Older clients save a slot as a single dish. New clients edit a specific dish.
+  const current = data.id == null ? dishes[0] : entry(state.meals, uuid(data));
+  if (
+    dishes.some((dish) => dish.recipeId === recipeId && dish.id !== current?.id)
+  ) {
+    throw new ConflictException('Món này đã có trong bữa ăn.');
+  }
+  change(
+    state.meals,
+    { id: current?.id },
+    {
+      date,
+      slot,
+      recipeId,
+      servings:
+        servings ??
+        (current?.recipeId === recipeId ? current.servings : undefined),
+    },
+  );
 }
 
 export function applyMarketAction(
@@ -261,35 +180,21 @@ export function applyMarketAction(
   actor: MarketActor,
   action: string,
   data: MarketPayload,
-) {
+): PersonalMarketFood | undefined {
   const [section] = action.split('.');
   switch (section) {
     case 'list':
     case 'item':
-      return shopping(state, actor, action, data);
+      return applyShoppingAction(state, actor, action, data);
     case 'fridge':
-      return pantry(state, action, data);
+      applyPantryAction(state, action, data);
+      return undefined;
     case 'recipe':
-      return recipes(state, actor, action, data);
+      recipes(state, actor, action, data);
+      return undefined;
     case 'meal':
-      requireOwner(actor);
-      if (action === 'meal.save') {
-        const date = dateOnly(data, 'date');
-        const slot = choice(data, 'slot', ['breakfast', 'lunch', 'dinner']);
-        const recipeId = entry(state.recipes, uuid(data, 'recipeId')).id;
-        const current = state.meals.find(
-          (meal) => meal.date === date && meal.slot === slot,
-        );
-        change(state.meals, { id: current?.id }, { date, slot, recipeId });
-        return;
-      }
-      if (action === 'meal.delete') {
-        const id = entry(state.meals, uuid(data)).id;
-        state.meals = state.meals.filter((row) => row.id !== id);
-        return;
-      }
-      invalidAction();
-      break;
+      planMeal(state, actor, action, data);
+      return undefined;
     default:
       invalidAction();
   }

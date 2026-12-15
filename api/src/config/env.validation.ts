@@ -50,6 +50,9 @@ export const envValidationSchema = Joi.object({
   LOG_LEVEL: Joi.string()
     .valid('fatal', 'error', 'warn', 'info', 'debug', 'trace')
     .default('info'),
+
+  OPENAI_API_KEY: Joi.string().trim().allow('').optional(),
+  OPENAI_MODEL: Joi.string().trim().default('gpt-6.1-terra'),
 })
   .options({
     allowUnknown: false,

@@ -7,7 +7,15 @@ import {
 } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { DataSource, EntityManager } from 'typeorm';
-import { applyMarketAction, preferences, requireOwner } from './market-actions';
+import { AccountMailer } from '../auth/infrastructure/account-mailer.service';
+import { requireOwner } from './market-action-rules';
+import { applyMarketAction, preferences } from './market-actions';
+import { MarketAiService } from './market-ai.service';
+import {
+  marketFoods,
+  personalMarketFoods,
+  rememberMarketFood,
+} from './market-foods';
 import {
   dateOnly,
   object,
@@ -40,7 +48,11 @@ interface GroupRow {
 
 @Injectable()
 export class MarketService {
-  constructor(private readonly database: DataSource) {}
+  constructor(
+    private readonly database: DataSource,
+    private readonly ai: MarketAiService,
+    private readonly mailer: AccountMailer,
+  ) {}
 
   private async group(
     manager: EntityManager,
@@ -79,7 +91,15 @@ export class MarketService {
     const manager = this.database.manager;
     const group = await this.group(manager, userId);
     const isOwner = group?.ownerId === userId;
-    const [prefRows, pending, members, requests, catalog] = await Promise.all([
+    const [
+      prefRows,
+      pending,
+      members,
+      requests,
+      catalog,
+      foods,
+      personalFoods,
+    ] = await Promise.all([
       manager.query<{ data: MarketPreferences }[]>(
         'SELECT data FROM market_preferences WHERE user_id = $1',
         [userId],
@@ -96,6 +116,8 @@ export class MarketService {
       manager.query<{ id: string; kind: string; name: string }[]>(
         'SELECT id, kind, name FROM market_catalog ORDER BY name',
       ),
+      marketFoods(manager),
+      personalMarketFoods(manager, userId),
     ]);
     const settings = { ...defaultPreferences, ...prefRows[0]?.data };
     const state = marketData(group?.data);
@@ -110,10 +132,15 @@ export class MarketService {
             isOwner,
             members,
             requests,
+            description: state.description,
           }
         : null,
       pendingFamily: pending[0]?.name ?? null,
       lists: state.lists,
+      listHistory: state.listHistory,
+      usageHistory: state.usage,
+      purchaseHistory: state.purchases,
+      importedPurchases: state.importedPurchases,
       fridge: state.fridge,
       recipes: state.recipes.map(({ savedBy, ...recipe }) => ({
         ...recipe,
@@ -124,7 +151,35 @@ export class MarketService {
       notifications: marketNotices(state, userId, settings),
       settings,
       catalog,
+      foods,
+      personalFoods,
     };
+  }
+
+  async suggest(userId: string, body: unknown) {
+    const input = object(body);
+    const prompt = word(input, 'prompt', 500);
+    const previous = Array.isArray(input.previous)
+      ? input.previous.slice(0, 30).map((id: unknown) => uuid({ id }))
+      : [];
+    const group = await this.group(this.database.manager, userId);
+    if (!group)
+      throw new ForbiddenException(
+        'Hãy tham gia một nhóm gia đình trước khi lập thực đơn.',
+      );
+    const state = marketData(group.data);
+    const result = await this.ai.suggest(
+      group.id,
+      prompt,
+      state.recipes,
+      state.fridge,
+      previous,
+    );
+    await this.database.query(
+      'INSERT INTO market_audit(user_id, action) VALUES ($1, $2)',
+      [userId, 'ai.suggest'],
+    );
+    return result;
   }
 
   async report(userId: string, input: MarketPayload) {
@@ -171,12 +226,17 @@ export class MarketService {
             'Hãy tạo hoặc tham gia một nhóm gia đình.',
           );
         const state = marketData(group.data);
+        const operation =
+          payload.requestId === undefined
+            ? null
+            : `${action}:${uuid(payload, 'requestId')}`;
+        if (operation && state.completedOperations.includes(operation)) return;
         const editsImage =
           action === 'recipe.save' || action === 'recipe.delete';
         const oldImage = editsImage
           ? state.recipes.find((row) => row.id === payload.id)?.imageId
           : undefined;
-        applyMarketAction(
+        const personalFood = applyMarketAction(
           state,
           {
             id: userId,
@@ -186,6 +246,13 @@ export class MarketService {
           action,
           payload,
         );
+        if (operation) {
+          state.completedOperations.unshift(operation);
+          state.completedOperations.length = Math.min(
+            state.completedOperations.length,
+            250,
+          );
+        }
         if (photo) {
           const png = photo
             .subarray(0, 8)
@@ -220,6 +287,7 @@ export class MarketService {
           'UPDATE market_groups SET data = $2 WHERE id = $1',
           [group.id, JSON.stringify(state)],
         );
+        if (personalFood) await rememberMarketFood(manager, userId, personalFood);
       }
       await manager.query(
         'INSERT INTO market_audit(user_id, action) VALUES ($1, $2)',
@@ -244,12 +312,15 @@ export class MarketService {
       if (action === 'family.create') {
         const [created] = await manager.query<{ id: string }[]>(
           `
-          INSERT INTO market_groups(name, owner_id, invite_code) VALUES ($1, $2, $3) RETURNING id
+          INSERT INTO market_groups(name, owner_id, invite_code, data) VALUES ($1, $2, $3, $4) RETURNING id
         `,
           [
             word(payload, 'name', 100),
             userId,
             randomBytes(6).toString('hex').toUpperCase(),
+            JSON.stringify({
+              description: word(payload, 'description', 500, false),
+            }),
           ],
         );
         await manager.query(
@@ -294,6 +365,27 @@ export class MarketService {
       return;
     }
     requireOwner({ isOwner: group.ownerId === userId });
+    if (action === 'family.invite') {
+      const email = word(payload, 'email', 254).toLowerCase();
+      const message = word(payload, 'message', 500, false);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        throw new BadRequestException('Địa chỉ email không hợp lệ.');
+      }
+      const [recent] = await manager.query<{ count: number }[]>(
+        "SELECT count(*)::int AS count FROM market_audit WHERE user_id = $1 AND action = 'family.invite' AND created_at > now() - interval '1 minute'",
+        [userId],
+      );
+      if (recent.count >= 3)
+        throw new BadRequestException(
+          'Vui lòng đợi một phút trước khi gửi thêm lời mời.',
+        );
+      await this.mailer.send(
+        email,
+        'Lời mời tham gia Đi chợ thông minh',
+        `Bạn được mời tham gia nhóm ${group.name} với vai trò Thành viên.\nMã mời: ${group.inviteCode}\nMở tab Gia đình và nhập mã mời để gửi yêu cầu tham gia.${message ? `\n\n${message}` : ''}`,
+      );
+      return;
+    }
     if (action === 'family.rename') {
       await manager.query('UPDATE market_groups SET name = $2 WHERE id = $1', [
         group.id,

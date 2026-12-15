@@ -7,10 +7,15 @@ import {
 } from '@nestjs/common';
 import { DataSource, QueryFailedError } from 'typeorm';
 import { choice, object, uuid, word } from './market-input';
+import { marketFoods } from './market-foods';
+import { MarketAiService } from './market-ai.service';
 
 @Injectable()
 export class MarketAdminService {
-  constructor(private readonly database: DataSource) {}
+  constructor(
+    private readonly database: DataSource,
+    private readonly ai: MarketAiService,
+  ) {}
 
   async view(userId: string, search = '', pageValue = '1') {
     const page = Number(pageValue);
@@ -24,17 +29,18 @@ export class MarketAdminService {
       throw new BadRequestException('Bộ lọc không hợp lệ.');
     }
     const query = search.trim();
-    const [users, filtered, summaryRows, catalog, audit] = await Promise.all([
-      this.database.query<
-        {
-          id: string;
-          email: string;
-          name: string;
-          status: string;
-          isAdmin: boolean;
-        }[]
-      >(
-        `
+    const [users, filtered, summaryRows, catalog, audit, foods] =
+      await Promise.all([
+        this.database.query<
+          {
+            id: string;
+            email: string;
+            name: string;
+            status: string;
+            isAdmin: boolean;
+          }[]
+        >(
+          `
         SELECT u.id, u.email, COALESCE(p.display_name, u.username, split_part(u.email, '@', 1)) AS name,
           u.status, EXISTS (
             SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
@@ -46,39 +52,40 @@ export class MarketAdminService {
            strpos(lower(COALESCE(p.display_name, u.username, '')), lower($1)) > 0 OR u.id::text = $1)
         ORDER BY u.created_at DESC, u.id LIMIT 20 OFFSET $2
       `,
-        [query, (page - 1) * 20],
-      ),
-      this.database.query<{ count: number }[]>(
-        `
+          [query, (page - 1) * 20],
+        ),
+        this.database.query<{ count: number }[]>(
+          `
         SELECT count(*)::int AS count FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
         WHERE u.deleted_at IS NULL AND
           ($1 = '' OR strpos(lower(u.email), lower($1)) > 0 OR
            strpos(lower(COALESCE(p.display_name, u.username, '')), lower($1)) > 0 OR u.id::text = $1)
       `,
-        [query],
-      ),
-      this.database.query<
-        { users: number; activeUsers: number; families: number }[]
-      >(`
+          [query],
+        ),
+        this.database.query<
+          { users: number; activeUsers: number; families: number }[]
+        >(`
         SELECT (SELECT count(*)::int FROM users WHERE deleted_at IS NULL) AS users,
           (SELECT count(*)::int FROM users WHERE deleted_at IS NULL AND status = 'active') AS "activeUsers",
           (SELECT count(*)::int FROM market_groups) AS families
       `),
-      this.database.query<{ id: string; name: string; kind: string }[]>(
-        'SELECT id, name, kind FROM market_catalog ORDER BY name',
-      ),
-      this.database.query<
-        {
-          id: string;
-          action: string;
-          actor: string | null;
-          createdAt: string;
-        }[]
-      >(`
+        this.database.query<{ id: string; name: string; kind: string }[]>(
+          'SELECT id, name, kind FROM market_catalog ORDER BY name',
+        ),
+        this.database.query<
+          {
+            id: string;
+            action: string;
+            actor: string | null;
+            createdAt: string;
+          }[]
+        >(`
         SELECT a.id, a.action, u.email AS actor, a.created_at AS "createdAt"
         FROM market_audit a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.created_at DESC LIMIT 100
       `),
-    ]);
+        marketFoods(this.database),
+      ]);
     return {
       userId,
       users,
@@ -87,6 +94,8 @@ export class MarketAdminService {
       summary: summaryRows[0],
       catalog,
       audit,
+      foods,
+      ai: { configured: this.ai.configured, model: this.ai.model },
     };
   }
 
@@ -96,7 +105,43 @@ export class MarketAdminService {
     const payload = object(input.payload ?? {});
     try {
       await this.database.transaction(async (transaction) => {
-        if (action === 'catalog.save') {
+        if (action === 'food.save') {
+          const name = word(payload, 'name');
+          const categoryId = uuid(payload, 'categoryId');
+          const unitId = uuid(payload, 'unitId');
+          const [refs] = await transaction.query<{ valid: boolean }[]>(
+            `
+            SELECT EXISTS(SELECT 1 FROM market_catalog WHERE id = $1 AND kind = 'category')
+              AND EXISTS(SELECT 1 FROM market_catalog WHERE id = $2 AND kind = 'unit') AS valid
+          `,
+            [categoryId, unitId],
+          );
+          if (!refs.valid)
+            throw new BadRequestException('Chọn danh mục và đơn vị đo hợp lệ.');
+          if (payload.id) {
+            const [updated] = await transaction.query<{ id: string }[]>(
+              'WITH updated AS (UPDATE market_foods SET name = $2, category_id = $3, unit_id = $4 WHERE id = $1 RETURNING id) SELECT id FROM updated',
+              [uuid(payload), name, categoryId, unitId],
+            );
+            if (!updated)
+              throw new NotFoundException('Không tìm thấy thực phẩm.');
+          } else {
+            await transaction.query(
+              'INSERT INTO market_foods(name, category_id, unit_id) VALUES ($1, $2, $3)',
+              [name, categoryId, unitId],
+            );
+          }
+        } else if (action === 'food.delete') {
+          const id = uuid(payload);
+          const [entry] = await transaction.query<{ id: string }[]>(
+            'SELECT id FROM market_foods WHERE id = $1 FOR UPDATE',
+            [id],
+          );
+          if (!entry) throw new NotFoundException('Không tìm thấy thực phẩm.');
+          await transaction.query('DELETE FROM market_foods WHERE id = $1', [
+            id,
+          ]);
+        } else if (action === 'catalog.save') {
           const name = word(payload, 'name', 60);
           const kind = choice(payload, 'kind', ['category', 'unit']);
           if (payload.id) {
@@ -193,11 +238,13 @@ export class MarketAdminService {
         );
       });
     } catch (error) {
-      if (
-        error instanceof QueryFailedError &&
-        (error.driverError as { code?: string }).code === '23505'
-      ) {
-        throw new ConflictException('Tên đã tồn tại.');
+      if (error instanceof QueryFailedError) {
+        const code = (error.driverError as { code?: string }).code;
+        if (code === '23505') throw new ConflictException('Tên đã tồn tại.');
+        if (code === '23503')
+          throw new ConflictException(
+            'Danh mục hoặc đơn vị đang được một thực phẩm sử dụng.',
+          );
       }
       throw error;
     }

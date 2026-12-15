@@ -41,6 +41,11 @@ export class MarketController {
     return this.market.act(user.userId, body);
   }
 
+  @Post('ai/suggest')
+  suggest(@CurrentUser() user: AuthenticatedUser, @Body() body: unknown) {
+    return this.market.suggest(user.userId, body);
+  }
+
   @Get('images/:id')
   image(
     @CurrentUser() user: AuthenticatedUser,
