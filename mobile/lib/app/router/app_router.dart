@@ -14,6 +14,7 @@ import 'package:smart_market/features/market/presentation/family_screen.dart';
 import 'package:smart_market/features/market/presentation/fridge_screen.dart';
 import 'package:smart_market/features/market/presentation/meals_screen.dart';
 import 'package:smart_market/features/market/presentation/shopping_screen.dart';
+import 'package:smart_market/features/market/presentation/updates/market_update_host.dart';
 import 'package:smart_market/features/profile/presentation/account_screen.dart';
 import 'package:smart_market/features/profile/presentation/edit_profile_screen.dart';
 
@@ -57,6 +58,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => AccountSecurityScreen(
           reset: true,
           email: state.extra as String? ?? '',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.marketUpdates,
+        redirect: (context, state) => AppRoutes.meals,
+      ),
+      GoRoute(
+        path: '${AppRoutes.marketUpdates}/:code',
+        builder: (context, state) => MarketUpdateHost(
+          code: state.pathParameters['code'],
+          data: state.extra,
         ),
       ),
       StatefulShellRoute.indexedStack(

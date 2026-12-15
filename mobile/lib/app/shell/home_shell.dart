@@ -35,8 +35,8 @@ class HomeShell extends StatelessWidget {
             label: l10n.navHome,
           ),
           AppNavigationItem(
-            icon: Icons.shopping_basket_outlined,
-            activeIcon: Icons.shopping_basket_rounded,
+            icon: Icons.checklist_outlined,
+            activeIcon: Icons.checklist_rounded,
             label: l10n.navShopping,
           ),
           AppNavigationItem(
@@ -45,8 +45,8 @@ class HomeShell extends StatelessWidget {
             label: l10n.navFridge,
           ),
           AppNavigationItem(
-            icon: Icons.calendar_month_outlined,
-            activeIcon: Icons.calendar_month_rounded,
+            icon: Icons.menu_book_outlined,
+            activeIcon: Icons.menu_book_rounded,
             label: l10n.navMeals,
           ),
           AppNavigationItem(
