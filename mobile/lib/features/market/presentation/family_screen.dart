@@ -1,10 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:smart_market/features/market/market_api.dart';
 import 'package:smart_market/features/market/presentation/market_widgets.dart';
+import 'package:smart_market/features/market/presentation/updates/market_update_screen.dart';
+import 'package:smart_market/features/market/presentation/updates/market_update_widgets.dart';
 import 'package:smart_market/ui/ui.dart';
 
 class FamilyScreen extends StatelessWidget {
@@ -86,16 +85,27 @@ class FamilyScreen extends StatelessWidget {
                 icon: const Icon(Icons.edit_outlined),
               )
             : null,
+        footer: owner
+            ? AppButton(
+                label: 'Mời thành viên',
+                icon: Icons.person_add_alt,
+                onPressed: () => openUpdate(context, MarketUpdateScreen.s48),
+              )
+            : null,
         children: [
           HeroCard(
-            title: family.name,
-            value: '${members.length} thành viên',
+            title: 'Nhóm gia đình',
+            value: family.name,
             caption: owner
-                ? 'Mã mời: ${family.text('inviteCode')}'
-                : 'Nhóm gia đình đang hoạt động',
-            onTap: owner ? () => _invite(context, ref, family) : null,
+                ? "${members.length} thành viên · Mã mời: ${family.text('inviteCode')}"
+                : '${members.length} thành viên',
+            onTap: owner
+                ? () => openUpdate(context, MarketUpdateScreen.s48)
+                : null,
           ),
-          Text('Thành viên', style: Theme.of(context).textTheme.titleLarge),
+          if (family.text('description').isNotEmpty)
+            AppCard(child: Text(family.text('description'))),
+          const MarketSectionTitle('Thành viên'),
           for (final member in members)
             MarketRow(
               title: member.name,
@@ -114,18 +124,13 @@ class FamilyScreen extends StatelessWidget {
                 size: AppSizes.avatarSmall,
               ),
             ),
-          if (owner) ...[
-            AppButton(
-              label: 'Mời thành viên',
-              icon: Icons.person_add_alt,
-              onPressed: () => _invite(context, ref, family),
-            ),
+          if (owner)
             AppButton(
               label: 'Thành viên & phân quyền',
               variant: AppButtonVariant.secondary,
               onPressed: () => pushMarket(context, const _MembersScreen()),
-            ),
-          ] else
+            )
+          else
             AppButton(
               label: 'Rời nhóm',
               variant: AppButtonVariant.danger,
@@ -143,12 +148,16 @@ class FamilyScreen extends StatelessWidget {
 }
 
 void _familyForm(BuildContext context, WidgetRef ref, MarketRecord? family) {
+  if (family == null) {
+    openUpdate(context, MarketUpdateScreen.s46);
+    return;
+  }
   pushMarket(
     context,
     MarketEditor(
-      title: family == null ? 'Tạo nhóm gia đình' : 'Sửa tên nhóm',
+      title: 'Sửa tên nhóm',
       subtitle: 'Cùng chia sẻ công việc đi chợ',
-      button: family == null ? 'Tạo nhóm gia đình' : 'Lưu thay đổi',
+      button: 'Lưu thay đổi',
       banner: const MarketEmpty(
         title: 'Cùng đi chợ',
         detail: 'Trưởng nhóm có thể mời, duyệt và phân công cho thành viên.',
@@ -158,50 +167,11 @@ void _familyForm(BuildContext context, WidgetRef ref, MarketRecord? family) {
         MarketField(
           'name',
           'Tên nhóm gia đình',
-          initial: family?.name ?? '',
+          initial: family.name,
           placeholder: 'Nhà của Minh Anh',
         ),
       ],
-      save: (values) => marketAction(
-        context,
-        ref,
-        family == null ? 'family.create' : 'family.rename',
-        values,
-      ),
-    ),
-  );
-}
-
-void _invite(BuildContext context, WidgetRef ref, MarketRecord family) {
-  unawaited(
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Mời thành viên'),
-        content: SelectableText(
-          "Gửi mã này cho thành viên:\n\n${family.text('inviteCode')}",
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              await Clipboard.setData(
-                ClipboardData(text: family.text('inviteCode')),
-              );
-              if (dialogContext.mounted) Navigator.pop(dialogContext);
-            },
-            child: const Text('Sao chép mã'),
-          ),
-          TextButton(
-            onPressed: () async {
-              if (await marketAction(context, ref, 'family.rotate', const {}) &&
-                  dialogContext.mounted) {
-                Navigator.pop(dialogContext);
-              }
-            },
-            child: const Text('Đổi mã'),
-          ),
-        ],
-      ),
+      save: (values) => marketAction(context, ref, 'family.rename', values),
     ),
   );
 }
@@ -230,7 +200,18 @@ class _MembersScreen extends StatelessWidget {
         subtitle: family.name,
         back: true,
         onRefresh: () => marketRefresh(ref),
+        footer: AppButton(
+          label: 'Mời thành viên',
+          icon: Icons.add,
+          onPressed: () => openUpdate(context, MarketUpdateScreen.s48),
+        ),
         children: [
+          HeroCard(
+            title: 'Nhóm gia đình',
+            value: family.name,
+            caption: "${family.rows('members').length} thành viên",
+          ),
+          const MarketSectionTitle('Thành viên'),
           for (final member in family.rows('members'))
             MarketRow(
               title: member.name,
@@ -238,6 +219,8 @@ class _MembersScreen extends StatelessWidget {
               subtitle: member.id == family.text('ownerId')
                   ? 'Trưởng nhóm · Đang hoạt động'
                   : 'Thành viên',
+              onTap: () =>
+                  openUpdate(context, MarketUpdateScreen.s50, data: member.id),
               trailing: member.id == family.text('ownerId')
                   ? null
                   : PopupMenuButton<String>(
@@ -267,10 +250,7 @@ class _MembersScreen extends StatelessWidget {
                       ],
                     ),
             ),
-          Text(
-            'Yêu cầu tham gia',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
+          const MarketSectionTitle('Yêu cầu tham gia'),
           if (family.rows('requests').isEmpty)
             const MarketEmpty(
               title: 'Không có yêu cầu chờ',
@@ -308,11 +288,6 @@ class _MembersScreen extends StatelessWidget {
                 ],
               ),
             ),
-          AppButton(
-            label: 'Mời thành viên',
-            icon: Icons.add,
-            onPressed: () => _invite(context, ref, family),
-          ),
         ],
       );
     },

@@ -35,6 +35,7 @@ class MarketPage extends StatelessWidget {
     this.back = false,
     this.trailing,
     this.onRefresh,
+    this.footer,
   });
 
   final String title;
@@ -43,10 +44,11 @@ class MarketPage extends StatelessWidget {
   final bool back;
   final Widget? trailing;
   final Future<void> Function()? onRefresh;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
-    final body = ListView(
+    final scrollView = ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
         PageHeader(
@@ -70,15 +72,83 @@ class MarketPage extends StatelessWidget {
         ),
       ],
     );
+    final refresh = onRefresh;
+    final action = footer;
+    final body = refresh == null
+        ? scrollView
+        : RefreshIndicator(onRefresh: refresh, child: scrollView);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 650),
-        child: onRefresh == null
+        child: action == null
             ? body
-            : RefreshIndicator(onRefresh: onRefresh!, child: body),
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: body),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: context.colors.background,
+                      border: Border(
+                        top: BorderSide(color: context.colors.border),
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.page,
+                        vertical: AppSpacing.xs,
+                      ),
+                      child: action,
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }
+}
+
+class MarketSectionTitle extends StatelessWidget {
+  const MarketSectionTitle(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    label.toUpperCase(),
+    semanticsLabel: label,
+    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+      color: context.colors.textSecondary,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.6,
+    ),
+  );
+}
+
+class MarketMetric extends StatelessWidget {
+  const MarketMetric({
+    super.key,
+    required this.label,
+    required this.value,
+    this.highlight = false,
+  });
+
+  final String label;
+  final String value;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    color: highlight ? context.colors.warningSoft : context.colors.primarySoft,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.xs,
+      children: [
+        MarketSectionTitle(label),
+        Text(value, style: Theme.of(context).textTheme.headlineSmall),
+      ],
+    ),
+  );
 }
 
 class MarketDataView extends ConsumerWidget {
@@ -116,12 +186,13 @@ class MarketRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppCard(
     onTap: onTap,
+    padding: const EdgeInsets.all(AppSpacing.sm),
     child: Row(
       children: [
         lead ??
             Container(
-              height: AppSizes.iconTile,
-              width: AppSizes.iconTile,
+              height: AppSizes.minTapTarget,
+              width: AppSizes.minTapTarget,
               decoration: BoxDecoration(
                 color: context.colors.primarySoft,
                 borderRadius: AppRadius.controlBorder,
@@ -172,7 +243,12 @@ class MarketPills extends StatelessWidget {
           label: Text(labels[index]),
           selected: index == selected,
           showCheckmark: false,
-          selectedColor: context.colors.primarySoft,
+          selectedColor: context.colors.primary,
+          labelStyle: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: index == selected
+                ? context.colors.onPrimary
+                : context.colors.textPrimary,
+          ),
           backgroundColor: context.colors.surface,
           side: BorderSide.none,
           shape: const StadiumBorder(),
@@ -385,6 +461,11 @@ class _MarketEditorState extends State<MarketEditor> {
       title: widget.title,
       subtitle: widget.subtitle,
       back: true,
+      footer: AppButton(
+        label: widget.button,
+        isLoading: _busy,
+        onPressed: _submit,
+      ),
       children: [
         ?widget.banner,
         for (final field in widget.fields)
@@ -396,8 +477,6 @@ class _MarketEditorState extends State<MarketEditor> {
               _input(context, field),
             ],
           ),
-        const SizedBox(height: AppSpacing.md),
-        AppButton(label: widget.button, isLoading: _busy, onPressed: _submit),
         if (widget.remove != null)
           AppButton(
             label: 'Xóa',

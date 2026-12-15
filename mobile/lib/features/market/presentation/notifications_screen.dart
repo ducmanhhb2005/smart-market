@@ -29,18 +29,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       Widget notification(MarketRecord row) => MarketRow(
         title: row.text('title'),
         subtitle: row.text('detail'),
-        icon: row.text('kind') == 'expiry'
-            ? Icons.warning_amber_rounded
-            : Icons.notifications_none_outlined,
+        icon: switch (row.text('kind')) {
+          'expiry' => Icons.warning_amber_rounded,
+          'assignment' => Icons.assignment_ind_outlined,
+          'meal' => Icons.restaurant_menu_outlined,
+          _ => Icons.notifications_none_outlined,
+        },
       );
       return MarketPage(
-        title: 'Thông báo',
+        title: 'Thông báo & phân công',
         subtitle: 'Cập nhật của gia đình bạn',
         back: true,
         onRefresh: () => marketRefresh(ref),
-        trailing: IconButton(
-          tooltip: 'Cài đặt thông báo',
-          icon: const Icon(Icons.settings_outlined),
+        footer: AppButton(
+          label: 'Cài đặt thông báo',
+          icon: Icons.settings_outlined,
           onPressed: () =>
               pushMarket(context, const NotificationSettingsScreen()),
         ),
@@ -57,11 +60,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               icon: Icons.notifications_none,
             ),
           if (notifications.any(current)) ...[
-            Text('Hôm nay', style: Theme.of(context).textTheme.titleLarge),
+            const MarketSectionTitle('Hôm nay'),
             ...notifications.where(current).map(notification),
           ],
           if (notifications.any((row) => !current(row))) ...[
-            Text('Trước đó', style: Theme.of(context).textTheme.titleLarge),
+            const MarketSectionTitle('Trước đó'),
             ...notifications.where((row) => !current(row)).map(notification),
           ],
         ],
@@ -104,9 +107,29 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
     title: 'Cài đặt thông báo',
     subtitle: 'Thiết lập cách nhận lời nhắc',
     back: true,
+    footer: AppButton(
+      label: 'Lưu cài đặt',
+      isLoading: _saving,
+      onPressed: () async {
+        setState(() => _saving = true);
+        final ok = await marketAction(
+          context,
+          ref,
+          'preferences.save',
+          _values,
+        );
+        if (!context.mounted || !mounted) return;
+        if (ok) {
+          Navigator.pop(context);
+        } else {
+          setState(() => _saving = false);
+        }
+      },
+    ),
     children: [
       for (final (key, title, detail) in _preferences)
         AppCard(
+          padding: EdgeInsets.zero,
           child: SwitchListTile(
             title: Text(title),
             subtitle: Text(detail),
@@ -129,25 +152,6 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
         onChanged: _saving
             ? null
             : (value) => setState(() => _values['reminderDays'] = value ?? 3),
-      ),
-      AppButton(
-        label: 'Lưu cài đặt',
-        isLoading: _saving,
-        onPressed: () async {
-          setState(() => _saving = true);
-          final ok = await marketAction(
-            context,
-            ref,
-            'preferences.save',
-            _values,
-          );
-          if (!context.mounted || !mounted) return;
-          if (ok) {
-            Navigator.pop(context);
-          } else {
-            setState(() => _saving = false);
-          }
-        },
       ),
     ],
   );

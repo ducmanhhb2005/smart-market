@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:smart_market/app/router/routes.dart';
 import 'package:smart_market/features/market/market_api.dart';
 import 'package:smart_market/features/market/presentation/market_widgets.dart';
+import 'package:smart_market/features/market/presentation/updates/market_update_screen.dart';
+import 'package:smart_market/features/market/presentation/updates/market_update_widgets.dart';
 import 'package:smart_market/ui/ui.dart';
 
 const _locations = [
@@ -53,28 +55,63 @@ class _FridgeScreenState extends State<FridgeScreen> {
           )
           .toList();
       final expiring = all.where((item) {
-        final days = daysLeft(item.text('expiresOn'));
-        return days >= 0 && days <= 3;
+        final expiry = item.text('expiresOn');
+        final days = daysLeft(expiry);
+        return expiry.isNotEmpty && days >= 0 && days <= 3;
       }).length;
       final family = data.child('family');
       return MarketPage(
         title: 'Tủ lạnh của tôi',
         subtitle: 'Theo dõi thực phẩm và hạn sử dụng',
         onRefresh: () => marketRefresh(ref),
+        footer: family == null
+            ? AppButton(
+                label: 'Đến nhóm gia đình',
+                onPressed: () => context.go(AppRoutes.family),
+              )
+            : AppButton(
+                label: 'Thêm thực phẩm',
+                icon: Icons.add,
+                onPressed: () => _editFridge(context, ref, data),
+              ),
         children: [
-          HeroCard(
-            title: '${all.length} thực phẩm đang lưu trữ',
-            caption: '$expiring món sắp hết hạn trong 3 ngày',
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: AppSpacing.xs,
+            children: [
+              Expanded(
+                child: MarketMetric(
+                  label: 'Đang lưu trữ',
+                  value: '${all.length} món',
+                ),
+              ),
+              Expanded(
+                child: MarketMetric(
+                  label: 'Hết hạn trong 3 ngày',
+                  value: '$expiring món',
+                  highlight: true,
+                ),
+              ),
+            ],
           ),
+          if (family != null) ...[
+            MarketRow(
+              title: 'Nhập hàng vừa mua',
+              icon: Icons.move_to_inbox_outlined,
+              onTap: () => openUpdate(context, MarketUpdateScreen.s30),
+            ),
+            MarketRow(
+              title: 'Cảnh báo hạn dùng',
+              icon: Icons.event_outlined,
+              onTap: () => openUpdate(context, MarketUpdateScreen.s31),
+            ),
+          ],
           MarketPills(
             labels: ['Tất cả', ..._locations.map((value) => value.label)],
             selected: _index,
             onSelected: (value) => setState(() => _index = value),
           ),
-          Text(
-            'Ưu tiên sử dụng',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
+          if (items.isNotEmpty) const MarketSectionTitle('Ưu tiên sử dụng'),
           if (items.isEmpty)
             MarketEmpty(
               title: 'Chưa có thực phẩm',
@@ -86,22 +123,15 @@ class _FridgeScreenState extends State<FridgeScreen> {
           for (final item in items)
             MarketRow(
               title: item.name,
-              icon: Icons.eco_outlined,
+              icon: switch (item.text('location')) {
+                'frozen' => Icons.ac_unit_outlined,
+                'shelf' => Icons.inventory_2_outlined,
+                _ => Icons.eco_outlined,
+              },
               subtitle:
                   "${item.number('quantity')} ${item.text('unit')} · ${_location(item)}",
               trailing: _ExpiryBadge(days: daysLeft(item.text('expiresOn'))),
               onTap: () => pushMarket(context, _FridgeDetail(id: item.id)),
-            ),
-          if (family == null)
-            AppButton(
-              label: 'Đến nhóm gia đình',
-              onPressed: () => context.go(AppRoutes.family),
-            )
-          else
-            AppButton(
-              label: 'Thêm thực phẩm',
-              icon: Icons.add,
-              onPressed: () => _editFridge(context, ref, data),
             ),
         ],
       );
@@ -176,39 +206,31 @@ class _FridgeDetail extends StatelessWidget {
         );
       }
       return MarketPage(
-        title: 'Chi tiết thực phẩm',
+        title: item.name,
+        subtitle: _location(item),
         back: true,
         children: [
           AppCard(
             color: context.colors.primarySoft,
-            child: SizedBox(
-              height: 120,
-              child: Center(
-                child: Icon(
+            child: Row(
+              spacing: AppSpacing.sm,
+              children: [
+                Icon(
                   Icons.eco_outlined,
-                  size: 64,
+                  size: 36,
                   color: context.colors.primaryStrong,
                 ),
-              ),
+                Expanded(
+                  child: Text(
+                    "${item.number('quantity')} ${item.text('unit')}",
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                _ExpiryBadge(days: daysLeft(item.text('expiresOn'))),
+              ],
             ),
           ),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  item.name,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-              ),
-              _ExpiryBadge(days: daysLeft(item.text('expiresOn'))),
-            ],
-          ),
-          Text("${item.text('category')} · ${_location(item)}"),
-          MarketRow(
-            title: 'Số lượng hiện tại',
-            subtitle: "${item.number('quantity')} ${item.text('unit')}",
-            icon: Icons.scale_outlined,
-          ),
+          const MarketSectionTitle('Thông tin lưu trữ'),
           MarketRow(
             title: 'Ngày nhập',
             subtitle: shownDate(item.text('storedOn')),
@@ -227,40 +249,8 @@ class _FridgeDetail extends StatelessWidget {
           AppButton(
             label: 'Đã sử dụng / Bỏ đi',
             variant: AppButtonVariant.secondary,
-            onPressed: () {
-              pushMarket(
-                context,
-                MarketEditor(
-                  title: 'Đã sử dụng / Bỏ đi',
-                  subtitle: item.name,
-                  button: 'Ghi nhận',
-                  fields: [
-                    MarketField(
-                      'quantity',
-                      'Số lượng (${item.text('unit')})',
-                      kind: MarketFieldKind.number,
-                      initial: item.number('quantity').toString(),
-                    ),
-                    const MarketField(
-                      'kind',
-                      'Lý do',
-                      initial: 'used',
-                      kind: MarketFieldKind.select,
-                      options: [
-                        MarketChoice('used', 'Đã sử dụng'),
-                        MarketChoice('waste', 'Đã bỏ đi'),
-                      ],
-                    ),
-                  ],
-                  save: (values) => marketAction(
-                    context,
-                    ref,
-                    'fridge.consume',
-                    {...values, 'id': item.id},
-                  ),
-                ),
-              );
-            },
+            onPressed: () =>
+                openUpdate(context, MarketUpdateScreen.s29, data: item.id),
           ),
           AppButton(
             label: 'Sửa thông tin thực phẩm',
@@ -278,39 +268,41 @@ void _editFridge(
   MarketRecord data, [
   MarketRecord? item,
 ]) {
-  final today = DateTime.now();
+  if (item == null) {
+    openUpdate(context, MarketUpdateScreen.s26);
+    return;
+  }
   pushMarket(
     context,
     MarketEditor(
-      title: item == null ? 'Thêm vào tủ lạnh' : 'Sửa thực phẩm tủ lạnh',
-      subtitle: item == null ? 'Ghi nhận thực phẩm vừa mua' : null,
-      button: item == null ? 'Thêm vào tủ lạnh' : 'Lưu thay đổi',
+      title: 'Sửa thực phẩm tủ lạnh',
+      button: 'Lưu thay đổi',
       fields: [
         MarketField(
           'name',
           'Tên thực phẩm',
-          initial: item?.name ?? '',
+          initial: item.name,
           placeholder: 'Ví dụ: Rau cải',
         ),
         MarketField(
           'quantity',
           'Số lượng',
           kind: MarketFieldKind.number,
-          initial: item?.number('quantity').toString() ?? '',
+          initial: item.number('quantity').toString(),
         ),
         MarketField(
           'unit',
           'Đơn vị',
           kind: MarketFieldKind.select,
           options: catalogChoices(data, 'unit'),
-          initial: item?.text('unit') ?? '',
+          initial: item.text('unit'),
         ),
         MarketField(
           'category',
           'Danh mục',
           kind: MarketFieldKind.select,
           options: catalogChoices(data, 'category'),
-          initial: item?.text('category') ?? '',
+          initial: item.text('category'),
           optional: true,
         ),
         MarketField(
@@ -318,30 +310,25 @@ void _editFridge(
           'Vị trí lưu trữ',
           kind: MarketFieldKind.select,
           options: _locations,
-          initial: item?.text('location') ?? 'chilled',
+          initial: item.text('location'),
         ),
         MarketField(
           'storedOn',
           'Ngày nhập',
           kind: MarketFieldKind.date,
-          initial: item?.text('storedOn') ?? marketDate(today),
+          initial: item.text('storedOn'),
         ),
         MarketField(
           'expiresOn',
           'Hạn sử dụng',
           kind: MarketFieldKind.date,
-          initial:
-              item?.text('expiresOn') ??
-              marketDate(today.add(const Duration(days: 3))),
+          initial: item.text('expiresOn'),
         ),
       ],
-      save: (values) => marketAction(context, ref, 'fridge.save', {
-        ...values,
-        'id': item?.id,
-      }),
-      remove: item == null
-          ? null
-          : () => marketAction(context, ref, 'fridge.delete', {'id': item.id}),
+      save: (values) =>
+          marketAction(context, ref, 'fridge.save', {...values, 'id': item.id}),
+      remove: () =>
+          marketAction(context, ref, 'fridge.delete', {'id': item.id}),
     ),
   );
 }

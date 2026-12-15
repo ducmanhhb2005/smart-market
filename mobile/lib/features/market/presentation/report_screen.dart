@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:smart_market/app/router/routes.dart';
 import 'package:smart_market/features/market/market_api.dart';
 import 'package:smart_market/features/market/presentation/market_widgets.dart';
 import 'package:smart_market/ui/ui.dart';
@@ -49,23 +51,25 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         );
         final comparison = report.json['comparison'] as num?;
         final comparisonText = switch (comparison) {
-          null => null,
-          0 => 'Bằng kỳ trước',
-          > 0 => 'Tăng $comparison% so với kỳ trước',
-          _ => 'Giảm ${comparison.abs()}% so với kỳ trước',
+          null => 'Chưa có dữ liệu',
+          0 => '0%',
+          > 0 => '↑ $comparison%',
+          _ => '↓ ${comparison.abs()}%',
         };
-        final chartColors = [
-          context.colors.primary,
-          context.colors.warning,
-          const Color(0xff82b4c7),
-          const Color(0xffe9a39a),
-        ];
         return MarketPage(
           title: widget.consumption
               ? 'Thống kê tiêu thụ & lãng phí'
               : 'Báo cáo chi tiêu',
           subtitle: '${shownDate(dates.$1)} – ${shownDate(dates.$2)}',
           back: true,
+          footer: AppButton(
+            label: widget.consumption
+                ? 'Xem lịch sử sử dụng'
+                : 'Xem lịch sử giao dịch',
+            onPressed: () => context.push(
+              AppRoutes.marketUpdate(widget.consumption ? 'S56' : 'S55'),
+            ),
+          ),
           onRefresh: () async {
             ref.invalidate(provider);
             try {
@@ -97,27 +101,30 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                 }
               },
             ),
-            if (widget.consumption)
-              HeroCard(
-                title: 'Lượng thực phẩm đã sử dụng',
-                value: "${report.number('usedCount')} lượt",
-                caption:
-                    "${report.number('wasteCount')} lượt bỏ đi được ghi nhận",
-              )
-            else
-              HeroCard(
-                title: 'Tổng chi tiêu',
-                value: _currency.format(total),
-                caption:
-                    comparisonText ??
-                    (missing == 0
-                        ? 'Theo các giao dịch đã ghi nhận'
-                        : '$missing mặt hàng chưa nhập giá mua'),
-              ),
-            Text(
-              widget.consumption ? 'Chi tiết theo loại' : 'Phân bổ chi tiêu',
-              style: Theme.of(context).textTheme.titleLarge,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.xs,
+              children: [
+                Expanded(
+                  child: MarketMetric(
+                    label: widget.consumption ? 'Đã sử dụng' : 'Đã chi',
+                    value: widget.consumption
+                        ? "${report.number('usedCount')} lượt"
+                        : _currency.format(total),
+                  ),
+                ),
+                Expanded(
+                  child: MarketMetric(
+                    label: widget.consumption ? 'Đã bỏ đi' : 'So với kỳ trước',
+                    value: widget.consumption
+                        ? "${report.number('wasteCount')} lượt"
+                        : comparisonText,
+                    highlight: true,
+                  ),
+                ),
+              ],
             ),
+            const MarketSectionTitle('Theo danh mục'),
             if (rows.isEmpty)
               const MarketEmpty(
                 title: 'Chưa có dữ liệu',
@@ -125,52 +132,24 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                     'Chọn khoảng thời gian khác hoặc ghi nhận thêm giao dịch.',
                 icon: Icons.bar_chart_outlined,
               ),
-            if (!widget.consumption && total > 0)
-              ClipRRect(
-                borderRadius: AppRadius.pillBorder,
-                child: Row(
-                  children: [
-                    for (final (index, row) in rows.indexed)
-                      if (row.number('total') > 0)
-                        Expanded(
-                          flex: (row.number('total') / total * 1000)
-                              .round()
-                              .clamp(1, 1000),
-                          child: ColoredBox(
-                            color: chartColors[index % chartColors.length],
-                            child: const SizedBox(height: 13),
-                          ),
-                        ),
-                  ],
+            for (final row in rows)
+              if (widget.consumption)
+                MarketRow(
+                  title: row.text('category'),
+                  icon: Icons.eco_outlined,
+                  subtitle:
+                      "Đã dùng ${row.number('used')} ${row.text('unit')} · Bỏ đi ${row.number('waste')} ${row.text('unit')}",
+                )
+              else
+                _SpendingBar(
+                  category: row.text('category'),
+                  amount: _currency.format(row.number('total')),
+                  share: total == 0 ? 0 : row.number('total') / total,
                 ),
-              ),
-            for (final (index, row) in rows.indexed)
-              MarketRow(
-                title: row.text('category'),
-                icon: widget.consumption
-                    ? Icons.eco_outlined
-                    : Icons.payments_outlined,
-                lead: widget.consumption
-                    ? null
-                    : Container(
-                        width: 12,
-                        height: 12,
-                        decoration: BoxDecoration(
-                          color: chartColors[index % chartColors.length],
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                subtitle: widget.consumption
-                    ? "Đã dùng ${row.number('used')} ${row.text('unit')} · Bỏ đi ${row.number('waste')} ${row.text('unit')}"
-                    : _currency.format(row.number('total')),
-                trailing: widget.consumption || total == 0
-                    ? null
-                    : Text("${(row.number('total') / total * 100).round()}%"),
-              ),
-            if (!widget.consumption && comparisonText != null)
+            if (!widget.consumption && missing > 0)
               AppCard(
-                color: context.colors.primarySoft,
-                child: Text('Chi tiêu ${comparisonText.toLowerCase()}.'),
+                color: context.colors.warningSoft,
+                child: Text('$missing mặt hàng chưa có giá mua trong báo cáo.'),
               ),
             if (widget.consumption)
               AppCard(
@@ -182,6 +161,37 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
           ],
         );
       },
+    );
+  }
+}
+
+class _SpendingBar extends StatelessWidget {
+  const _SpendingBar({
+    required this.category,
+    required this.amount,
+    required this.share,
+  });
+
+  final String category;
+  final String amount;
+  final double share;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.xxs,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(category, style: text.titleSmall)),
+            Text('${(share * 100).round()}%', style: text.labelMedium),
+          ],
+        ),
+        LinearProgressIndicator(value: share),
+        Text(amount, style: text.bodySmall),
+      ],
     );
   }
 }

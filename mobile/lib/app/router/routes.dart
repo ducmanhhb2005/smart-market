@@ -13,6 +13,9 @@ abstract final class AppRoutes {
   static const fridge = '/fridge';
   static const meals = '/meals';
   static const family = '/family';
+  static const marketUpdates = '/cap-nhat';
+
+  static String marketUpdate(String code) => '$marketUpdates/$code';
 
   static const account = '/$accountSegment';
   static const accountEdit = '$account/$accountEditSegment';
