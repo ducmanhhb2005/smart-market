@@ -3,7 +3,7 @@ import 'package:smart_market/ui/theme/app_colors.dart';
 import 'package:smart_market/ui/theme/app_tokens.dart';
 
 enum AppButtonVariant {
-  /// Solid green: the main action of a screen ("Đăng nhập", "+ Thêm mặt hàng").
+  /// Orange: the main action of a screen ("Đăng nhập", "+ Thêm mặt hàng").
   primary,
 
   /// Soft green: secondary actions ("Đăng xuất").
@@ -42,7 +42,7 @@ class AppButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final (background, foreground) = switch (variant) {
-      AppButtonVariant.primary => (colors.primary, colors.onPrimary),
+      AppButtonVariant.primary => (colors.action, colors.onAction),
       AppButtonVariant.secondary => (colors.primarySoft, colors.primaryStrong),
       AppButtonVariant.danger => (colors.dangerSoft, colors.dangerStrong),
     };

@@ -132,20 +132,26 @@ class _AccountSecurityScreenState extends ConsumerState<AccountSecurityScreen> {
             subtitle: _sent
                 ? 'Nhập mã gồm 6 chữ số đã gửi đến ${_email.text.trim()}'
                 : 'Nhập địa chỉ email để nhận mã xác minh.',
+            footer: AppButton(
+              label: _sent
+                  ? (widget.reset ? 'Đặt lại mật khẩu' : 'Xác nhận mã')
+                  : 'Gửi mã xác minh',
+              isLoading: _sent ? _confirming : _busy,
+              onPressed: _sent ? (left == 0 || _busy ? null : _confirm) : _send,
+            ),
             children: [
-              const SizedBox(height: AppSpacing.xl),
-              Center(
+              Align(
+                alignment: Alignment.centerLeft,
                 child: CircleAvatar(
-                  radius: 49,
+                  radius: 25,
                   backgroundColor: context.colors.primarySoft,
                   child: Icon(
                     widget.reset ? Icons.lock_outline : Icons.mail_outline,
-                    size: 40,
+                    size: 24,
                     color: context.colors.primaryStrong,
                   ),
                 ),
               ),
-              const SizedBox(height: AppSpacing.xl),
               if (!_sent)
                 AppTextField(
                   label: 'Địa chỉ email',
@@ -195,15 +201,6 @@ class _AccountSecurityScreenState extends ConsumerState<AccountSecurityScreen> {
               ],
               if (_error case final error?)
                 InfoBanner(message: error, tone: StatusTone.danger),
-              AppButton(
-                label: _sent
-                    ? (widget.reset ? 'Đặt lại mật khẩu' : 'Xác nhận mã')
-                    : 'Gửi mã xác minh',
-                isLoading: _sent ? _confirming : _busy,
-                onPressed: _sent
-                    ? (left == 0 || _busy ? null : _confirm)
-                    : _send,
-              ),
               if (_sent)
                 TextButton(
                   onPressed: _busy || _confirming || left > 240

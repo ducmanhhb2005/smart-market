@@ -102,6 +102,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: AppSpacing.xl),
+                  Text(l10n.authRegisterTitle, style: textTheme.headlineSmall),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(l10n.authRegisterSubtitle, style: textTheme.bodySmall),
+                  const SizedBox(height: AppSpacing.xl),
                   AppTextField(
                     label: 'Họ và tên',
                     hint: 'Nhập họ và tên',
@@ -111,21 +115,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     validator: validators.maxLength('Họ và tên', 150),
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  Text(l10n.authRegisterTitle, style: textTheme.headlineSmall),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(l10n.authRegisterSubtitle, style: textTheme.bodySmall),
-                  const SizedBox(height: AppSpacing.xl),
-                  if (!useFake)
-                    CheckboxListTile(
-                      title: const Text(
-                        'Tôi đồng ý với điều khoản sử dụng và bảo mật.',
-                      ),
-                      value: _consent,
-                      onChanged: (value) =>
-                          setState(() => _consent = value ?? false),
-                      contentPadding: EdgeInsets.zero,
-                      controlAffinity: ListTileControlAffinity.leading,
-                    ),
                   AppTextField(
                     label: l10n.authUsername,
                     hint: l10n.authUsernameHint,
@@ -177,6 +166,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       validators.matches(() => _password.text),
                     ]),
                   ),
+                  if (!useFake) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    CheckboxListTile(
+                      title: const Text(
+                        'Tôi đồng ý với điều khoản sử dụng và bảo mật.',
+                      ),
+                      value: _consent,
+                      onChanged: (value) =>
+                          setState(() => _consent = value ?? false),
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                    ),
+                  ],
                   if (register case MutationFailure(:final error)) ...[
                     const SizedBox(height: AppSpacing.md),
                     InfoBanner(

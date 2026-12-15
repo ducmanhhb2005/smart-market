@@ -141,7 +141,7 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get navHome => 'Trang chủ';
+  String get navHome => 'Khám phá';
 
   @override
   String get navShopping => 'Đi chợ';
@@ -150,7 +150,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get navFridge => 'Tủ lạnh';
 
   @override
-  String get navMeals => 'Thực đơn';
+  String get navMeals => 'Nấu ăn';
 
   @override
   String get navFamily => 'Gia đình';
@@ -184,6 +184,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get authLogin => 'Đăng nhập';
+
+  @override
+  String get authLoginTitle => 'Đăng nhập tài khoản';
 
   @override
   String get authNoAccount => 'Chưa có tài khoản? Đăng ký';

@@ -55,9 +55,9 @@ abstract final class AppTheme {
           borderRadius: AppRadius.controlBorder,
           borderSide: BorderSide.none,
         ),
-        enabledBorder: const OutlineInputBorder(
+        enabledBorder: OutlineInputBorder(
           borderRadius: AppRadius.controlBorder,
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(color: colors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: AppRadius.controlBorder,
@@ -74,7 +74,12 @@ abstract final class AppTheme {
         errorStyle: textTheme.bodySmall?.copyWith(color: colors.dangerStrong),
         suffixIconColor: colors.textSecondary,
       ),
-      progressIndicatorTheme: ProgressIndicatorThemeData(color: colors.primary),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: colors.primaryStrong,
+        linearTrackColor: colors.border,
+        linearMinHeight: 5,
+        borderRadius: AppRadius.pillBorder,
+      ),
       dividerTheme: DividerThemeData(color: colors.border, space: 1),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
@@ -134,7 +139,7 @@ abstract final class AppTheme {
       // Section titles: "Tính năng chính"
       titleLarge: style(20, FontWeight.w700, primary, height: 1.3),
       // Card titles: "Rau cải"
-      titleMedium: style(17, FontWeight.w600, primary, height: 1.35),
+      titleMedium: style(16, FontWeight.w700, primary, height: 1.35),
       titleSmall: style(15, FontWeight.w600, primary, height: 1.35),
       bodyLarge: style(16, FontWeight.w400, primary, height: 1.45),
       bodyMedium: style(15, FontWeight.w400, primary, height: 1.45),

@@ -100,7 +100,11 @@ class _NavigationTab extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(selected ? item.activeIcon : item.icon, color: color),
+                Icon(
+                  selected ? item.activeIcon : item.icon,
+                  color: color,
+                  size: 21,
+                ),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
                   item.label,
@@ -108,6 +112,7 @@ class _NavigationTab extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: labelStyle?.copyWith(
                     color: color,
+                    fontSize: 11,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),

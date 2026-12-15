@@ -317,7 +317,7 @@ abstract class AppLocalizations {
   /// No description provided for @navHome.
   ///
   /// In vi, this message translates to:
-  /// **'Trang chủ'**
+  /// **'Khám phá'**
   String get navHome;
 
   /// No description provided for @navShopping.
@@ -335,7 +335,7 @@ abstract class AppLocalizations {
   /// No description provided for @navMeals.
   ///
   /// In vi, this message translates to:
-  /// **'Thực đơn'**
+  /// **'Nấu ăn'**
   String get navMeals;
 
   /// No description provided for @navFamily.
@@ -403,6 +403,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đăng nhập'**
   String get authLogin;
+
+  /// No description provided for @authLoginTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đăng nhập tài khoản'**
+  String get authLoginTitle;
 
   /// No description provided for @authNoAccount.
   ///

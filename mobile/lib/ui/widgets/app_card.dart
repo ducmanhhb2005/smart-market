@@ -23,7 +23,12 @@ class AppCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: color ?? context.colors.surface,
-      borderRadius: AppRadius.cardBorder,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.cardBorder,
+        side: color == null
+            ? BorderSide(color: context.colors.border)
+            : BorderSide.none,
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,

@@ -16,7 +16,7 @@ abstract final class AppSpacing {
   static const xxl = 32.0;
 
   /// Horizontal padding of every screen.
-  static const page = 24.0;
+  static const page = 18.0;
 
   static const pagePadding = EdgeInsets.symmetric(horizontal: page);
 }
@@ -30,7 +30,7 @@ abstract final class AppRadius {
   static const card = 16.0;
 
   /// Hero (summary) cards.
-  static const hero = 24.0;
+  static const hero = 20.0;
 
   /// Pills and badges.
   static const pill = 999.0;
@@ -44,7 +44,7 @@ abstract final class AppRadius {
 /// Fixed component sizes.
 abstract final class AppSizes {
   /// Buttons and text fields.
-  static const controlHeight = 54.0;
+  static const controlHeight = 50.0;
 
   /// Square icon tiles in list rows.
   static const iconTile = 52.0;

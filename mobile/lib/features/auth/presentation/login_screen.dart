@@ -41,6 +41,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
     final validators = Validators(l10n);
     final login = ref.watch(loginMutation);
     final sessionExpired = ref.watch(
@@ -63,9 +64,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: AppSpacing.xxl),
+                  const SizedBox(height: AppSpacing.md),
                   const AppBrandHeader(),
-                  const SizedBox(height: AppSpacing.xxl),
+                  const SizedBox(height: AppSpacing.xl),
+                  Text(l10n.authLoginTitle, style: textTheme.headlineSmall),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(l10n.appTagline, style: textTheme.bodySmall),
+                  const SizedBox(height: AppSpacing.xl),
                   if (sessionExpired) ...[
                     InfoBanner(
                       message: l10n.authSessionExpired,

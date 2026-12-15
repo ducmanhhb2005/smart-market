@@ -140,7 +140,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get navHome => 'Home';
+  String get navHome => 'Discover';
 
   @override
   String get navShopping => 'Shopping';
@@ -149,7 +149,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navFridge => 'Fridge';
 
   @override
-  String get navMeals => 'Meals';
+  String get navMeals => 'Cooking';
 
   @override
   String get navFamily => 'Family';
@@ -183,6 +183,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authLogin => 'Sign in';
+
+  @override
+  String get authLoginTitle => 'Sign in to your account';
 
   @override
   String get authNoAccount => 'No account yet? Sign up';

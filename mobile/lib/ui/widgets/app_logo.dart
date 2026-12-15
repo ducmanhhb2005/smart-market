@@ -29,7 +29,7 @@ class AppLogo extends StatelessWidget {
   }
 }
 
-/// [AppLogo] with the app name and tagline under it.
+/// Compact app branding above the sign-in form.
 class AppBrandHeader extends StatelessWidget {
   const AppBrandHeader({super.key});
 
@@ -37,21 +37,11 @@ class AppBrandHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
-    return Column(
+    return Row(
+      spacing: AppSpacing.sm,
       children: [
-        const AppLogo(size: 140),
-        const SizedBox(height: AppSpacing.xl),
-        Text(
-          l10n.appTitle,
-          style: textTheme.headlineSmall,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          l10n.appTagline,
-          style: textTheme.bodySmall,
-          textAlign: TextAlign.center,
-        ),
+        const AppLogo(size: 48),
+        Expanded(child: Text(l10n.appTitle, style: textTheme.titleMedium)),
       ],
     );
   }

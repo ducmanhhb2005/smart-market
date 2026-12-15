@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Color tokens from the Figma file "Đi chợ thông minh — Mobile UI" (UI-2).
+/// Color tokens for the mobile shopping and cooking interface.
 ///
 /// Read them with `context.colors`. Feature code never uses `Color(0x...)` or
 /// `Colors.*`. A new token is added to both [light] and [dark].
@@ -17,6 +17,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.onPrimary,
     required this.primaryStrong,
     required this.primarySoft,
+    required this.action,
+    required this.onAction,
     required this.warning,
     required this.warningStrong,
     required this.warningSoft,
@@ -26,7 +28,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.neutralSoft,
   });
 
-  /// Page background (#F5F8F5).
+  /// Page background.
   final Color background;
 
   /// Cards, inputs, sheets.
@@ -44,7 +46,7 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Placeholders and disabled text.
   final Color textMuted;
 
-  /// Brand green: primary buttons, hero cards, success (#1AA879).
+  /// Brand green for summary cards and selected controls.
   final Color primary;
   final Color onPrimary;
 
@@ -53,6 +55,10 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// Selected pills, active tab, icon tiles (#E5F6EF).
   final Color primarySoft;
+
+  /// The main action on a screen.
+  final Color action;
+  final Color onAction;
 
   /// "Expiring soon" (#F4A441).
   final Color warning;
@@ -68,26 +74,28 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color neutralSoft;
 
   static const light = AppColors(
-    background: Color(0xFFF5F8F5),
+    background: Color(0xFFF8F7F1),
     surface: Color(0xFFFFFFFF),
-    border: Color(0xFFE3EAE6),
-    textPrimary: Color(0xFF18352B),
-    textSecondary: Color(0xFF718278),
-    textMuted: Color(0xFF8C9892),
-    primary: Color(0xFF1AA879),
+    border: Color(0xFFE7EAE2),
+    textPrimary: Color(0xFF15362B),
+    textSecondary: Color(0xFF56685D),
+    textMuted: Color(0xFF64766A),
+    primary: Color(0xFF176447),
     onPrimary: Color(0xFFFFFFFF),
-    primaryStrong: Color(0xFF0B805C),
-    primarySoft: Color(0xFFE5F6EF),
+    primaryStrong: Color(0xFF175D43),
+    primarySoft: Color(0xFFE5F2E8),
+    action: Color(0xFFFF823D),
+    onAction: Color(0xFF321607),
     warning: Color(0xFFF4A441),
-    warningStrong: Color(0xFFB97519),
-    warningSoft: Color(0xFFFFF1DE),
+    warningStrong: Color(0xFF894609),
+    warningSoft: Color(0xFFFDF0E1),
     danger: Color(0xFFD64545),
     dangerStrong: Color(0xFFB42318),
     dangerSoft: Color(0xFFFDECEC),
     neutralSoft: Color(0xFFEEF2EF),
   );
 
-  // Not in the Figma file yet: derived from the light palette.
+  // Derived from the light palette.
   static const dark = AppColors(
     background: Color(0xFF101714),
     surface: Color(0xFF18221D),
@@ -95,10 +103,12 @@ class AppColors extends ThemeExtension<AppColors> {
     textPrimary: Color(0xFFE6EFEA),
     textSecondary: Color(0xFF9AABA2),
     textMuted: Color(0xFF75847C),
-    primary: Color(0xFF22B886),
+    primary: Color(0xFF216648),
     onPrimary: Color(0xFFFFFFFF),
     primaryStrong: Color(0xFF5FD6AA),
     primarySoft: Color(0xFF173A2D),
+    action: Color(0xFFFF9B5F),
+    onAction: Color(0xFF321607),
     warning: Color(0xFFF4A441),
     warningStrong: Color(0xFFF4B868),
     warningSoft: Color(0xFF3A2A12),
@@ -120,6 +130,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? onPrimary,
     Color? primaryStrong,
     Color? primarySoft,
+    Color? action,
+    Color? onAction,
     Color? warning,
     Color? warningStrong,
     Color? warningSoft,
@@ -139,6 +151,8 @@ class AppColors extends ThemeExtension<AppColors> {
       onPrimary: onPrimary ?? this.onPrimary,
       primaryStrong: primaryStrong ?? this.primaryStrong,
       primarySoft: primarySoft ?? this.primarySoft,
+      action: action ?? this.action,
+      onAction: onAction ?? this.onAction,
       warning: warning ?? this.warning,
       warningStrong: warningStrong ?? this.warningStrong,
       warningSoft: warningSoft ?? this.warningSoft,
@@ -164,6 +178,8 @@ class AppColors extends ThemeExtension<AppColors> {
       onPrimary: mix(onPrimary, other.onPrimary),
       primaryStrong: mix(primaryStrong, other.primaryStrong),
       primarySoft: mix(primarySoft, other.primarySoft),
+      action: mix(action, other.action),
+      onAction: mix(onAction, other.onAction),
       warning: mix(warning, other.warning),
       warningStrong: mix(warningStrong, other.warningStrong),
       warningSoft: mix(warningSoft, other.warningSoft),

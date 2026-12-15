@@ -65,10 +65,10 @@
     "placeholders": { "field": { "type": "String" }, "other": { "type": "String" } }
   },
 
-  "navHome": "Trang chủ",
+  "navHome": "Khám phá",
   "navShopping": "Đi chợ",
   "navFridge": "Tủ lạnh",
-  "navMeals": "Thực đơn",
+  "navMeals": "Nấu ăn",
   "navFamily": "Gia đình",
   "comingSoon": "Tính năng đang được xây dựng",
 
@@ -81,6 +81,7 @@
   "authUsername": "Tên đăng nhập",
   "authUsernameHint": "Ví dụ: minhanh",
   "authLogin": "Đăng nhập",
+  "authLoginTitle": "Đăng nhập tài khoản",
   "authNoAccount": "Chưa có tài khoản? Đăng ký",
   "authRegisterTitle": "Tạo tài khoản mới",
   "authRegisterSubtitle": "Bắt đầu quản lý bữa ăn và việc đi chợ cùng gia đình.",
