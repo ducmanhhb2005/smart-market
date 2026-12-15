@@ -19,7 +19,6 @@ import { RefreshSessionUseCase } from '../../application/use-cases/refresh-sessi
 import { RefreshDto } from '../dto/refresh.dto';
 import { AuthTokenResponseDto } from '../dto/auth-token-response.dto';
 import { JwtAuthGuard } from '../http/guards/jwt-auth-guard';
-import { type AccessTokenPayload } from '../../application/ports/access-token.port';
 import { LogoutSessionUseCase } from '../../application/use-cases/logout-session.use-case';
 import { type CurrentUserModel } from '../../application/models/current-user.model';
 import { CurrentUser } from '../http/decorators/current-user.decorator';

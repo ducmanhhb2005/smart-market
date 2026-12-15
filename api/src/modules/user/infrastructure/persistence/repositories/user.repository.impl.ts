@@ -45,7 +45,7 @@ export class UserRepositoryImpl implements UserRepository {
     });
 
     return {
-      items: entities.map(UserMapper.toDomain),
+      items: entities.map((entity) => UserMapper.toDomain(entity)),
       total,
     };
   }

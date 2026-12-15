@@ -17,7 +17,9 @@ export class RoleListResponseDto {
   }): RoleListResponseDto {
     const response = new RoleListResponseDto();
 
-    response.items = result.items.map(RoleResponseDto.fromDomain);
+    response.items = result.items.map(
+      (item) => RoleResponseDto.fromDomain(item),
+    );
 
     response.page = result.page;
     response.limit = result.limit;

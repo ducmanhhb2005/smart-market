@@ -43,7 +43,7 @@ export class RoleRepositoryImpl implements RoleRepository {
     });
 
     return {
-      items: entities.map(RoleMapper.toDomain),
+      items: entities.map((entity) => RoleMapper.toDomain(entity)),
       total,
     };
   }

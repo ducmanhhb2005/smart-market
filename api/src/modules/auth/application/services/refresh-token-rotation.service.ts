@@ -6,7 +6,6 @@ import {
 import { ID_GENERATOR, type IdGenerator } from '../ports/id-generator.port';
 import { SessionToken } from '../../domain/entities/session-token.entity';
 import { SessionTokenType } from '../../domain/enums/session-token-type.enum';
-import { Session } from '../../domain/entities/session.entity';
 import { TransactionRepositories } from '../../../../shared/application/transaction/unit-of-work';
 import { TokenReuseDetectedError } from '../../../../shared/application/errors/token-reuse-detected.error';
 import { ConfigService } from '@nestjs/config';
@@ -96,7 +95,7 @@ export class RefreshTokenRotationService {
       issuedAt: now,
     });
 
-    const savedToken = await repositories.sessionTokens.save(nextToken);
+    await repositories.sessionTokens.save(nextToken);
 
     const consumed = await repositories.sessionTokens.consumeForRotation(
       currentToken.getId(),

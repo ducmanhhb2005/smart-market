@@ -46,7 +46,7 @@ export class UserRoleRepositoryImpl implements UserRoleRepository {
       .orderBy('role.created_at', 'ASC')
       .getMany();
 
-    return entities.map(RoleMapper.toDomain);
+    return entities.map((entity) => RoleMapper.toDomain(entity));
   }
 
   async remove(userId: string, roleId: string): Promise<void> {

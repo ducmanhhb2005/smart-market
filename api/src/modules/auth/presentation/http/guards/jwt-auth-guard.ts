@@ -8,7 +8,6 @@ import { Request } from 'express';
 import { Inject } from '@nestjs/common';
 import {
   ACCESS_TOKEN_SERVICE,
-  AccessTokenPayload,
   type AccessTokenService,
 } from '../../../application/ports/access-token.port';
 import { SessionAuthenticationService } from '../../../application/services/session-authentication.service';

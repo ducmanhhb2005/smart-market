@@ -24,7 +24,7 @@ export class SessionRepositoryImpl implements SessionRepository {
       },
     });
 
-    return entities.map(SessionMapper.toDomain);
+    return entities.map((entity) => SessionMapper.toDomain(entity));
   }
 
   async findActiveByUserId(userId: string): Promise<Session[]> {
@@ -38,7 +38,7 @@ export class SessionRepositoryImpl implements SessionRepository {
       },
     });
 
-    return entities.map(SessionMapper.toDomain);
+    return entities.map((entity) => SessionMapper.toDomain(entity));
   }
 
   async findActiveByDeviceId(deviceId: string): Promise<Session[]> {
@@ -52,7 +52,7 @@ export class SessionRepositoryImpl implements SessionRepository {
       },
     });
 
-    return entities.map(SessionMapper.toDomain);
+    return entities.map((entity) => SessionMapper.toDomain(entity));
   }
 
   async save(session: Session): Promise<Session> {

@@ -36,4 +36,7 @@ async function bootstrap() {
   await app.listen(configService.getOrThrow<number>('app.port'));
 }
 
-bootstrap();
+void bootstrap().catch((error: unknown) => {
+  process.exitCode = 1;
+  console.error(error);
+});

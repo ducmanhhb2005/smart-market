@@ -25,7 +25,7 @@ export class DeviceRepositoryImpl implements DeviceRepository {
       },
     });
 
-    return entities.map(DeviceMapper.toDomain);
+    return entities.map((entity) => DeviceMapper.toDomain(entity));
   }
 
   async findByUserAndFingerprint(

@@ -1,6 +1,6 @@
 import { TypeOrmModuleOptions } from '@nestjs/typeorm';
 
-import { AppConfig, DataBaseConfig } from '../config/configuration';
+import { DataBaseConfig } from '../config/configuration';
 
 export const createDatabaseConfig = (
   config: DataBaseConfig,

@@ -17,7 +17,9 @@ export class PermissionListResponseDto {
   }): PermissionListResponseDto {
     const response = new PermissionListResponseDto();
 
-    response.items = result.items.map(PermissionResponseDto.fromDomain);
+    response.items = result.items.map(
+      (item) => PermissionResponseDto.fromDomain(item),
+    );
 
     response.page = result.page;
     response.limit = result.limit;

@@ -17,7 +17,9 @@ export class UserListResponseDto {
   }): UserListResponseDto {
     const response = new UserListResponseDto();
 
-    response.items = result.items.map(UserResponseDto.fromDomain);
+    response.items = result.items.map(
+      (item) => UserResponseDto.fromDomain(item),
+    );
 
     response.page = result.page;
     response.limit = result.limit;

@@ -46,7 +46,7 @@ export class PermissionRepositoryImpl implements PermissionRepository {
     });
 
     return {
-      items: entities.map(PermissionMapper.toDomain),
+      items: entities.map((entity) => PermissionMapper.toDomain(entity)),
       total,
     };
   }

@@ -33,7 +33,7 @@ export class RolePermissionRepositoryImpl implements RolePermissionRepository {
       .addOrderBy('permission.action', 'ASC')
       .getMany();
 
-    return entities.map(PermissionMapper.toDomain);
+    return entities.map((entity) => PermissionMapper.toDomain(entity));
   }
 
   async exists(roleId: string, permissionId: string): Promise<boolean> {

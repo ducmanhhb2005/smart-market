@@ -7,7 +7,9 @@ export class RolePermissionResponseDto {
   static fromDomain(permissions: Permission[]): RolePermissionResponseDto {
     const response = new RolePermissionResponseDto();
 
-    response.permissions = permissions.map(PermissionResponseDto.fromDomain);
+    response.permissions = permissions.map(
+      (item) => PermissionResponseDto.fromDomain(item),
+    );
 
     return response;
   }

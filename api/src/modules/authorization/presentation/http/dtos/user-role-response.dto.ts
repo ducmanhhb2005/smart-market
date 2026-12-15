@@ -7,7 +7,7 @@ export class UserRoleResponseDto {
   static fromDomain(roles: Role[]): UserRoleResponseDto {
     const response = new UserRoleResponseDto();
 
-    response.roles = roles.map(RoleResponseDto.fromDomain);
+    response.roles = roles.map((item) => RoleResponseDto.fromDomain(item));
 
     return response;
   }

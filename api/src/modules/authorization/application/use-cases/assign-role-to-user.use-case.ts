@@ -10,12 +10,7 @@ import {
   type RoleRepository,
 } from '../../domain/repositories/role.repository';
 
-import {
-  USER_REPOSITORY,
-  type UserRepository,
-} from '../../../user/domain/repositories/user.repository';
 
-import { UserNotFoundError } from '../../../user/application/errors/user-not-found.error';
 import { RoleNotFoundError } from '../errors/role-not-found.error';
 import { ConflictError } from '../../../../shared/application/errors/conflict.error';
 import { ForbiddenError } from '../../../../shared/application/errors/forbidden.error';

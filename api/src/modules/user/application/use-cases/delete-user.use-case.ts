@@ -3,8 +3,6 @@ import {
   UNIT_OF_WORK,
   type UnitOfWork,
 } from '../../../../shared/application/transaction/unit-of-work';
-import { UserRepository } from '../../domain/repositories/user.repository';
-import { USER_REPOSITORY } from '../../domain/repositories/user.repository';
 import { UserNotFoundError } from '../errors/user-not-found.error';
 import { UserAuthorizationService } from '../services/user-authorization.service';
 import { ForbiddenError } from '../../../../shared/application/errors/forbidden.error';

@@ -10,7 +10,6 @@ import { USER_PROFILE_REPOSITORY } from '../../domain/repositories/user-profile.
 import { DataSource } from 'typeorm';
 import { UserController } from '../../presentation/controllers/user.controller';
 import { GetCurrentUserUseCase } from '../../application/use-cases/get-current-user.use-case';
-import { JwtAuthGuard } from '../../../auth/presentation/http/guards/jwt-auth-guard';
 import { AuthModule } from '../../../auth/auth.module';
 import { AuthorizationModule } from '../../../authorization/infrastructure/authorization.module';
 import { ListUsersUseCase } from '../../application/use-cases/list-users.use-case';

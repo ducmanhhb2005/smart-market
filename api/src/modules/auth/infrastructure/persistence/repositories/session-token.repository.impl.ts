@@ -41,7 +41,7 @@ export class SessionTokenRepositoryImpl implements SessionTokenRepository {
       },
     });
 
-    return entities.map(SessionTokenMapper.toDomain);
+    return entities.map((entity) => SessionTokenMapper.toDomain(entity));
   }
 
   async save(token: SessionToken): Promise<SessionToken> {
